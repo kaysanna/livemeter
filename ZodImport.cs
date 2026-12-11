@@ -27,7 +27,12 @@ static class ZodImport
         var stats=c.GetProperty("stats").EnumerateArray().ToDictionary(x=>Str(x,"name"),x=>x.Clone());
         var chars=new Dictionary<int,JsonElement>();foreach(var ch in characters.EnumerateArray()){int id=Lookup(agents,Str(ch,"key"),"character");if(!chars.TryAdd(id,ch))throw new InvalidDataException("Duplicate character: "+Str(ch,"key"));if(Num(ch,"potential",0,6)>0)throw new InvalidDataException("This ZOD Potential field cannot be converted reliably. Export without Potential overrides.");}
         var engineBindings=new Dictionary<int,int>();var discBindings=new Dictionary<int,int[]>();var engineIds=new HashSet<string>();
-        int Location(string name)=>name.Length==0?0:Lookup(agents,name,"equipped character");
+        int Location(string name){
+            if(name.Length==0)return 0;
+            int owner=Lookup(agents,name,"equipped character");
+            if(!chars.ContainsKey(owner))throw new InvalidDataException($"Equipment is assigned to {name}, but that character is missing from the live export. Enable Agents and export the inventory again.");
+            return owner;
+        }
         using var weaponSave=new MemoryStream();int uid=0;
         foreach(var w in engines.EnumerateArray()){
             int id=Lookup(weapons,Str(w,"key"),"W-Engine"),current=++uid,owner=Location(Str(w,"location"));
@@ -57,17 +62,29 @@ static class ZodImport
             }
             Message(equipSave,1,item.ToArray());
         }
-        using var avatarSave=new MemoryStream();foreach(int id in agents.Values.Distinct().Order()){
-            bool imported=chars.TryGetValue(id,out var ch);int Get(string key,int lo,int hi,int fallback)=>imported?Num(ch,key,lo,hi,fallback):fallback;
-            using var avatar=new MemoryStream();avatar.Write(Scalars((1,id),(2,Get("level",1,60,60)),(4,imported?Get("promotion",0,5,5)+1:6),(5,Get("mindscape",0,6,6)),(10,engineBindings.GetValueOrDefault(id)),(15,255)));
-            foreach(int skill in new[]{Get("basic",1,12,12),Get("special",1,12,12),Get("dodge",1,12,12),Get("chain",1,12,12),12,imported?Get("core",0,6,6)+1:7,Get("assist",1,12,12)})Scalar(avatar,8,(ulong)skill);
+        using var avatarSave=new MemoryStream();foreach(int id in chars.Keys.Order()){
+            var ch=chars[id];int Get(string key,int lo,int hi,int fallback)=>Num(ch,key,lo,hi,fallback);
+            using var avatar=new MemoryStream();avatar.Write(Scalars((1,id),(2,Get("level",1,60,60)),(4,Get("promotion",0,5,5)+1),(5,Get("mindscape",0,6,6)),(10,engineBindings.GetValueOrDefault(id)),(15,255)));
+            foreach(int skill in new[]{Get("basic",1,12,12),Get("special",1,12,12),Get("dodge",1,12,12),Get("chain",1,12,12),12,Get("core",0,6,6)+1,Get("assist",1,12,12)})Scalar(avatar,8,(ulong)skill);
             foreach(int disc in discBindings.GetValueOrDefault(id)??new int[6])Scalar(avatar,11,(ulong)disc);
             Message(avatarSave,1,avatar.ToArray());
         }
         using var starter=Resource("clone.starter.bin");using var raw=new MemoryStream();starter.CopyTo(raw);
-        using var save=new MemoryStream();foreach(var f in Fields(raw.ToArray()))if(f.Number is not (2 or 3 or 4))save.Write(f.Raw);
+        using var save=new MemoryStream();foreach(var f in Fields(raw.ToArray()))if(f.Number is not (2 or 3 or 4)){
+            // The starter's selected hub agent must not expose an unowned agent.
+            // Keep the protagonist and other account fields, and return to the
+            // protagonist when that starter guise was not captured as owned.
+            if(f.Number==1){
+                var basic=Fields(f.Data);ulong guise=basic.FirstOrDefault(x=>x.Number==4)?.Value??0;
+                if(guise!=0&&(guise>int.MaxValue||!chars.ContainsKey((int)guise))){
+                    using var selected=new MemoryStream();foreach(var part in basic)if(part.Number is not (4 or 5))selected.Write(part.Raw);
+                    Scalar(selected,4,0);Scalar(selected,5,0);Message(save,1,selected.ToArray());continue;
+                }
+            }
+            save.Write(f.Raw);
+        }
         Message(save,2,avatarSave.ToArray());Message(save,3,weaponSave.ToArray());Message(save,4,equipSave.ToArray());
-        return new(save.ToArray(),agents.Values.Distinct().Count(),agents.Count-chars.Count,discs.GetArrayLength(),engines.GetArrayLength(),"Disc lock/trash flags and unexported live-account progress are not represented in this server save. Missing server characters are added at level 60, M6 with max skills.");
+        return new(save.ToArray(),chars.Count,0,discs.GetArrayLength(),engines.GetArrayLength(),"Only characters present in the live export are included. Disc lock/trash flags and unexported live-account progress are not represented in this server save.");
     }
     internal sealed record Field(int Number,int Wire,ulong Value,byte[] Data,byte[] Raw);
     internal static List<Field> Fields(byte[] data){var fields=new List<Field>();int i=0;ulong Read(){ulong v=0;for(int shift=0;shift<64;shift+=7){if(i>=data.Length)throw new InvalidDataException("Truncated save.");byte b=data[i++];v|=(ulong)(b&127)<<shift;if(b<128)return v;}throw new InvalidDataException("Invalid save integer.");}while(i<data.Length){int start=i;ulong tag=Read();int n=(int)(tag>>3),wire=(int)(tag&7);ulong value=0;byte[] bytes=Array.Empty<byte>();if(n==0)throw new InvalidDataException("Invalid save field.");if(wire==0)value=Read();else{int length=wire switch{2=>checked((int)Read()),1=>8,5=>4,_=>throw new InvalidDataException("Invalid save wire type.")};if(length<0||length>data.Length-i)throw new InvalidDataException("Truncated save field.");bytes=data.AsSpan(i,length).ToArray();i+=length;}fields.Add(new(n,wire,value,bytes,data.AsSpan(start,i-start).ToArray()));}return fields;}

@@ -15,7 +15,7 @@ sealed class CloneInventoryPanel : Panel
         foreach(var label in new[]{instructions,status,drop,notice}){label.ForeColor=GuiTheme.Text;label.BackColor=Color.Transparent;Controls.Add(label);}
         tool.BackColor=Color.Transparent;
         instructions.Text="1. Download and extract ZZZ Packet Capture using the link below.\n2. Run zzzgui.exe as administrator. Enable Agents, Discs and W-engines.\n3. Start capture, then launch your live game and log in. Wait for the inventory to appear.\n4. Click Copy ZOD JSON in the capture tool, then Paste ZOD JSON here.\n   You can also choose or drag in an exported .json file.";
-        notice.Text="Generates USD_666.bin for the Kaysan server. All 65 server characters remain available; live characters keep their exported progression and equipment. Missing characters receive level 60, M6 and max skills.\n\nClose BOTH the game and server before replacing a save, or the server may overwrite it. Back up your current USD_666.bin first. Save the new file to runtime\\Persistent\\LocalStorage\\USD_666.bin in your server folder when ready.\n\nS-rank discs only. Disc lock/trash flags and unexported account progress are not cloned. Conversion stays on your PC; nothing is uploaded.";
+        notice.Text="Generates USD_666.bin for the Kaysan server using only characters present in your live export, with their exported progression and equipment. Characters absent from the export are not added or unlocked.\n\nClose BOTH the game and server before replacing a save, or the server may overwrite it. Back up your current USD_666.bin first. Save the new file to runtime\\Persistent\\LocalStorage\\USD_666.bin in your server folder when ready.\n\nS-rank discs only. Disc lock/trash flags and unexported account progress are not cloned. Conversion stays on your PC; nothing is uploaded.";
         drop.Text="Drop a ZOD .json file here";drop.TextAlign=ContentAlignment.MiddleCenter;drop.ForeColor=GuiTheme.Dim;drop.AllowDrop=true;
         Controls.Add(paste);Controls.Add(browse);Controls.Add(tool);GuiTheme.Apply(paste);GuiTheme.Apply(browse);
         paste.Click+=async(_,_)=>{try{if(!Clipboard.ContainsText())throw new InvalidDataException("The clipboard has no JSON text. Click Copy ZOD JSON in the capture tool first.");await Import(Clipboard.GetText());}catch(Exception ex){ShowError(ex);}};
@@ -32,7 +32,7 @@ sealed class CloneInventoryPanel : Panel
         if(busy)return;busy=true;paste.Enabled=browse.Enabled=false;status.Text="Converting inventory…";
         try{
             var result=await Task.Run(()=>ZodImport.Convert(json));
-            status.Text=$"Ready: {result.Characters} characters ({result.AddedCharacters} added), {result.Discs:N0} discs, {result.Engines:N0} W-Engines.";
+            status.Text=$"Ready: {result.Characters} live-owned characters, {result.Discs:N0} discs, {result.Engines:N0} W-Engines.";
             using var save=new SaveFileDialog{FileName="USD_666.bin",Filter="Server save (*.bin)|*.bin",Title="Save cloned inventory — close game and server before replacing",OverwritePrompt=true};
             if(save.ShowDialog(this)!=DialogResult.OK){status.Text+=" Save cancelled; no file was changed.";return;}
             // Write next to the destination, then replace only after the complete file exists.
