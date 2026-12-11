@@ -330,6 +330,7 @@ sealed partial class CtlTab : GlassControl
         for (int i = 0; i < 4; i++) { edSub[i] = new Choice { Placeholder = "(none)" }; edRolls[i] = new Segment("0", "1", "2", "3", "4", "5", "6"); Reg(2, edSub[i], edRolls[i]); }
         Reg(3, hadalTable, hadalPick, zoneCap, zoneBox, setHadal, hadalHint);
         InitializeAgentAdmin();
+        InitializeLoadoutImport();
         foreach (var c in Controls.Cast<Control>().ToList()) c.BackColor = Theme.Bg;
 
         uidBox.Box.Text = uid; uidBox.Box.TextChanged += (_, _) => { uid = uidBox.Box.Text.Trim(); SaveSettings(); };
@@ -436,7 +437,8 @@ sealed partial class CtlTab : GlassControl
         pages.SetBounds(0, 0, pages.TotalWidth, h);
         int x = w-P(16), row=P(60);
         kick.Width=kick.GetPreferredSize(Size.Empty).Width;kick.SetBounds(x-=kick.Width,row,kick.Width,P(36));x-=gap;
-        browse.Width=browse.GetPreferredSize(Size.Empty).Width;browse.SetBounds(x-=browse.Width,row,browse.Width,P(36));
+        browse.Width=browse.GetPreferredSize(Size.Empty).Width;browse.SetBounds(x-=browse.Width,row,browse.Width,P(36));x-=gap;
+        importLoadout.Width=importLoadout.GetPreferredSize(Size.Empty).Width;importLoadout.SetBounds(x-=importLoadout.Width,row,importLoadout.Width,P(36));
         status.SetBounds(P(18),row,P(190),P(36));status.Visible=true;
         uidCap.SetBounds(P(230),row,P(76),P(36));uidBox.SetBounds(P(314),row,P(130),P(36));
         int logH = Math.Clamp(Height / 6, P(60), P(92)); log.SetBounds(0, Height - logH, w, logH);
@@ -948,15 +950,17 @@ sealed partial class CtlTab : GlassControl
                 if (!Exec(exe, args)) return;
         }) { IsBackground = true }.Start();
     }
-    bool Exec(string exe, string[] args)
+    bool Exec(string exe, string[] args) => Exec(exe, args, out _);
+    bool Exec(string exe, string[] args, out string output)
     {
         string cmd = string.Join(' ', args);
+        output = "";
         try
         {
             var psi = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var a in args) psi.ArgumentList.Add(a);
             using var pr = Process.Start(psi)!;
-            var o = pr.StandardOutput.ReadToEnd() + pr.StandardError.ReadToEnd();
+            var o = pr.StandardOutput.ReadToEnd() + pr.StandardError.ReadToEnd(); output = o.Trim();
             if (!pr.WaitForExit(15000)) { try { pr.Kill(); } catch { } Post(cmd + "  -  timed out: is the server running?", true); return false; }
             if (o.Trim().Length > 0) Post(o.Trim(), pr.ExitCode != 0);
             // one line per command: what was sent and how it went

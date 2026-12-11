@@ -36,6 +36,22 @@ static class CtlAgentCommands
         return true;
     }
 
+    /// <summary>
+    /// rmctl's loadout import, like AzureCTL's: "preview" checks the whole file on the server and says what it would keep,
+    /// reuse and create; "apply" dresses the listed agents in one step. The file is a server endbattle_&lt;n&gt;_loadout.json
+    /// or an optimizer export in the same shape.
+    /// </summary>
+    public static bool TryLoadout(string uid, bool apply, string file, out string[] args, out string error)
+    {
+        args = Array.Empty<string>();
+        error = "";
+        if (!uint.TryParse(uid, out var player) || player == 0) error = "Player UID must be a positive number.";
+        else if (string.IsNullOrWhiteSpace(file) || !File.Exists(file)) error = "Choose a loadout file.";
+        if (error.Length > 0) return false;
+        args = new[] { "loadout", apply ? "apply" : "preview", uid.Trim(), Path.GetFullPath(file) };
+        return true;
+    }
+
     public static bool TryUnlock(string uid, string selection, out string[] args, out string error)
     {
         args = Array.Empty<string>();
