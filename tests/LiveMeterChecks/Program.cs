@@ -4,6 +4,8 @@ Logger344Checks.Run();
 Logger345Checks.Run();
 Logger350Checks.Run();
 Logger351Checks.Run();
+Score352Checks.Run();
+if (args.Length == 2 && args[0] == "--352-score") Score352Checks.Actual(args[1]);
 if (args.Length == 2 && args[0] == "--351-battle") Logger351Checks.Replay(args[1]);
 if (args.Length == 2 && args[0] == "--351-input") Logger351Checks.ReplayInput(args[1]);
 if (args.Length == 2 && args[0] == "--345-battle") Logger345Checks.Replay(args[1]);

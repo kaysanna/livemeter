@@ -6,6 +6,9 @@ A live damage meter for the **Zenless Zone Zero CNBetaWin3.4.2, CNBetaWin3.4.3, 
 
 It is a Windows desktop app. It only **reads** the logger's `Combat Logs` folder and never writes to it.
 
+## 3.5.2 report scores
+
+LiveMeter 1.2.7 reads the CNBetaWin3.5.2 settlement score in both Report and the battle list, using the version recorded by the logger. Earlier report layouts remain supported. This update covers settled scores; live result decoding remains gated to its supported client layouts.
 ## Current 3.5.1 compatibility
 
 The 3.5.1 live decoder uses that client's applied damage, Daze and buildup fields;

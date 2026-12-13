@@ -259,7 +259,22 @@ sealed class ReportData
         try
         {
             var packet = Directory.EnumerateFiles(folder, "endbattle_*.pb").FirstOrDefault();
-            return packet == null ? null : SettlementScore.Read(File.ReadAllBytes(packet), client);
+            if (packet == null) return null;
+            if (string.IsNullOrEmpty(client))
+            {
+                var log = Path.Combine(folder, "combat-log.json");
+                if (File.Exists(log))
+                {
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(File.ReadAllBytes(log));
+                        if (doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("gameVersion", out var version) && version.ValueKind == JsonValueKind.String)
+                            client = version.GetString();
+                    }
+                    catch (JsonException) { } // Preserve legacy packet reading when old report metadata is malformed.
+                }
+            }
+            return SettlementScore.Read(File.ReadAllBytes(packet), client);
         }
         catch { return null; }
     }
