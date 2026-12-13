@@ -48,7 +48,7 @@ sealed class Caption : GlassControl
     public override string Text { get => base.Text; set { base.Text = value; Invalidate(); } }
     protected override void Paint2(Graphics g)
     {
-        if(Modern){var color=GuiColor??(Accent?UiAccent:Strong?UiText:UiDim);if(float.IsNaN(GuiPointY))GuiTheme.Label(g,Text,Strong?16:GuiSize,color,ClientRectangle,DeviceDpi,Strong);else GuiTheme.PointText(g,Text,GuiSize,color,new(0,GuiPointY*S),DeviceDpi,Strong);return;}
+        if(Modern){var color=GuiColor??(Accent?UiAccent:Strong?UiText:UiDim);if(float.IsNaN(GuiPointY))GuiTheme.Label(g,Text,Strong?16:GuiSize,color,ClientRectangle,GuiScale.Dpi(DeviceDpi),Strong);else GuiTheme.PointText(g,Text,GuiSize,color,new(0,GuiPointY*S),GuiScale.Dpi(DeviceDpi),Strong);return;}
         TextRenderer.DrawText(g, Text, F(Strong ? 11f : TextSize, Strong ? FontStyle.Bold : FontStyle.Regular), new Rectangle(0, 0, Width, Height),
             Accent ? UiAccent : Strong ? UiText : UiDim, Wrap ? TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix : TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
     }
@@ -81,13 +81,13 @@ sealed class Choice : GlassControl
     }
     protected override void Paint2(Graphics g)
     {
-        if(Modern&&GuiPlain){if(float.IsNaN(GuiPointY))GuiTheme.Label(g,selected.Length>0?selected:Placeholder,12,GuiTheme.Dim,ClientRectangle,DeviceDpi);else GuiTheme.PointText(g,selected.Length>0?selected:Placeholder,12,GuiTheme.Dim,new(0,GuiPointY*S),DeviceDpi);return;}
+        if(Modern&&GuiPlain){if(float.IsNaN(GuiPointY))GuiTheme.Label(g,selected.Length>0?selected:Placeholder,12,GuiTheme.Dim,ClientRectangle,GuiScale.Dpi(DeviceDpi));else GuiTheme.PointText(g,selected.Length>0?selected:Placeholder,12,GuiTheme.Dim,new(0,GuiPointY*S),GuiScale.Dpi(DeviceDpi));return;}
         var r = new RectangleF(1, 1, Width - 2, Height - 2);
         if(Modern)GuiTheme.Card(g,new RectangleF(0,0,Width,Height),UiField,8*S);else{Theme.Fill(g, r, 8 * S, UiField); Theme.Glass(g, r, 8 * S, fill: hot ? 10 : 4, lift: 0);}
         int px = (int)(12 * S);
-        if(Modern){GuiTheme.Label(g,selected.Length>0?selected:Placeholder,14,GuiTheme.Text,new(px,0,Width-px-12*S,Height),DeviceDpi);return;}
+        if(Modern){GuiTheme.Label(g,selected.Length>0?selected:Placeholder,14,GuiTheme.Text,new(px,0,Width-px-12*S,Height),GuiScale.Dpi(DeviceDpi));return;}
         if (Prefix.Length > 0 && selected.Length > 0) { int pw = Measure(Prefix + "  ", F(9f)); TextRenderer.DrawText(g, Prefix, F(9f), new Rectangle(px, 0, pw, Height), UiFaint, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix); px += pw; }
-        TextRenderer.DrawText(g, selected.Length > 0 ? selected : Placeholder, Modern?GuiTheme.Font(14,DeviceDpi):F(10f), new Rectangle(px, 0, Width - px - (int)(30 * S), Height), selected.Length > 0 ? UiText : UiFaint,
+        TextRenderer.DrawText(g, selected.Length > 0 ? selected : Placeholder, Modern?GuiTheme.Font(14,GuiScale.Dpi(DeviceDpi)):F(10f), new Rectangle(px, 0, Width - px - (int)(30 * S), Height), selected.Length > 0 ? UiText : UiFaint,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis);
         if(Modern)return;
         float cx = Width - 18 * S, cy = Height / 2f;
@@ -107,8 +107,8 @@ sealed class PickPopup : Form
     public static void Open(GlassControl owner, List<string> items, string selected, Action<string> chosen)
     {
         open?.Close();
-        float s = owner.DeviceDpi / 96f;
-        var p = new PickPopup(items, selected, chosen, s, Math.Max(owner.Width, (int)(340 * s)), owner.DeviceDpi,owner.Modern,owner is Choice ch&&ch.AllowCustom);
+        float s = GuiScale.Dpi(owner.DeviceDpi) / 96f;
+        var p = new PickPopup(items, selected, chosen, s, Math.Max(owner.Width, (int)(340 * s)), GuiScale.Dpi(owner.DeviceDpi),owner.Modern,owner is Choice ch&&ch.AllowCustom);
         var at = owner.PointToScreen(new Point(0, owner.Height + 2)); var wa = Screen.FromControl(owner).WorkingArea;
         if (at.Y + p.Height > wa.Bottom) at.Y = Math.Max(wa.Top, owner.PointToScreen(Point.Empty).Y - p.Height - 2);
         p.Location = new Point(Math.Min(at.X, wa.Right - p.Width), at.Y);
@@ -169,7 +169,7 @@ sealed class LogBox : GlassControl
     }
     protected override void Paint2(Graphics g)
     {
-        if(Modern){GuiTheme.Card(g,new(0,0,Width,Height),GuiTheme.Surface,10*S);GuiTheme.PointText(g,"COMMAND ACTIVITY",11,GuiTheme.Dim,new(20*S,16*S),DeviceDpi,true);GuiTheme.PointText(g,lines.Count>0?lines[^1].text:"Ready for your next command.",13,lines.Count>0?lines[^1].color:GuiTheme.Good,new(20*S,48*S),DeviceDpi);return;}
+        if(Modern){GuiTheme.Card(g,new(0,0,Width,Height),GuiTheme.Surface,10*S);GuiTheme.PointText(g,"COMMAND ACTIVITY",11,GuiTheme.Dim,new(20*S,16*S),GuiScale.Dpi(DeviceDpi),true);GuiTheme.PointText(g,lines.Count>0?lines[^1].text:"Ready for your next command.",13,lines.Count>0?lines[^1].color:GuiTheme.Good,new(20*S,48*S),GuiScale.Dpi(DeviceDpi));return;}
         var r = new RectangleF(1, 1, Width - 2, Height - 2);
         Theme.Fill(g, r, 10 * S, Color.FromArgb(22, 22, 24)); Theme.Glass(g, r, 10 * S, fill: 3, lift: 0);
         int lh = (int)(19 * S), room = Math.Max(1, (Height - (int)(16 * S)) / lh), first = Math.Max(0, lines.Count - room), y = (int)(8 * S);
@@ -185,7 +185,7 @@ sealed class Badge : GlassControl
     public Bitmap Image; public string Title = "", Sub = "", GuiPortraitKey = "";
     protected override void Paint2(Graphics g)
     {
-        if(Modern){if(Image!=null&&!GuiPortraits.Draw(g,GuiPortraitKey,86,PointF.Empty,DeviceDpi))g.DrawImage(Image,new RectangleF(0,0,86*S,86*S));GuiTheme.PointText(g,Title,26,GuiTheme.Text,new(108*S,12*S),DeviceDpi,true);GuiTheme.PointText(g,Sub,13,GuiTheme.Dim,new(108*S,51*S),DeviceDpi);return;}
+        if(Modern){if(Image!=null&&!GuiPortraits.Draw(g,GuiPortraitKey,86,PointF.Empty,GuiScale.Dpi(DeviceDpi)))g.DrawImage(Image,new RectangleF(0,0,86*S,86*S));GuiTheme.PointText(g,Title,26,GuiTheme.Text,new(108*S,12*S),GuiScale.Dpi(DeviceDpi),true);GuiTheme.PointText(g,Sub,13,GuiTheme.Dim,new(108*S,51*S),GuiScale.Dpi(DeviceDpi));return;}
         float size = Math.Min(Height, 84 * S);
         var box = new RectangleF(1, (Height - size) / 2, size, size);
         Theme.Fill(g, box, 14 * S, UiField);
@@ -212,7 +212,7 @@ sealed class PictureBox2 : GlassControl
         if(Modern)GuiTheme.Card(g,new RectangleF(0,0,Width,Height),Color.FromArgb(23,26,35),12*S);else{Theme.Fill(g, box, 12 * S, UiField); Theme.Glass(g, box, 12 * S, fill: 3, lift: 0);}
         if (Image == null)
         {
-            if(Modern){GuiTheme.PointText(g,"Drop a disc screenshot here",19,GuiTheme.Text,new(66*S,144*S),DeviceDpi,true);GuiTheme.PointText(g,"Or import your discs from HoYoLAB",13,GuiTheme.Dim,new(62*S,183*S),DeviceDpi);return;}
+            if(Modern){GuiTheme.PointText(g,"Drop a disc screenshot here",19,GuiTheme.Text,new(66*S,144*S),GuiScale.Dpi(DeviceDpi),true);GuiTheme.PointText(g,"Or import your discs from HoYoLAB",13,GuiTheme.Dim,new(62*S,183*S),GuiScale.Dpi(DeviceDpi));return;}
             TextRenderer.DrawText(g, Hint, F(10f), new Rectangle((int)(16 * S), 0, Width - (int)(32 * S), Height), UiFaint, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
             return;
         }
@@ -230,8 +230,8 @@ sealed class ServerChip : GlassControl
     public void Set(bool running, string t) { if (running == Running && t == text) return; Running = running; text = t; Invalidate(); }
     protected override void Paint2(Graphics g)
     {
-        if(Modern&&CompactLabel){GuiTheme.PointText(g,Running?"● Server ready":"● Server offline",12,Running?GuiTheme.Good:GuiTheme.Dim,new(0,6*S),DeviceDpi);return;}
-        if(Modern){var c=Running?GuiTheme.Good:GuiTheme.Dim;GuiTheme.Fill(g,new(0,Height/2f-3*S,6*S,6*S),3*S,c);GuiTheme.Label(g,CompactLabel?(Running?"Server ready":"Server offline"):text.ToUpperInvariant(),12,c,new(16*S,0,Width-16*S,Height),DeviceDpi,!CompactLabel);return;}
+        if(Modern&&CompactLabel){GuiTheme.PointText(g,Running?"● Server ready":"● Server offline",12,Running?GuiTheme.Good:GuiTheme.Dim,new(0,6*S),GuiScale.Dpi(DeviceDpi));return;}
+        if(Modern){var c=Running?GuiTheme.Good:GuiTheme.Dim;GuiTheme.Fill(g,new(0,Height/2f-3*S,6*S,6*S),3*S,c);GuiTheme.Label(g,CompactLabel?(Running?"Server ready":"Server offline"):text.ToUpperInvariant(),12,c,new(16*S,0,Width-16*S,Height),GuiScale.Dpi(DeviceDpi),!CompactLabel);return;}
         var color = Running ? Theme.Good : UiFaint;
         using (var glow = new SolidBrush(Theme.A(color, Running ? 70 : 30))) g.FillEllipse(glow, 0, Height / 2f - 7 * S, 14 * S, 14 * S);
         using (var b = new SolidBrush(color)) g.FillEllipse(b, 3.5f * S, Height / 2f - 3.5f * S, 7 * S, 7 * S);
@@ -800,7 +800,7 @@ sealed partial class CtlTab : GlassControl
     /// <summary>Asks for the two cookie values; true when some are saved afterwards.</summary>
     bool HoyoCookie(string problem = null)
     {
-        using var f = new HoyoSetupForm(S, DeviceDpi, problem); f.ShowDialog(FindForm());
+        using var f = new HoyoSetupForm(S, GuiScale.Dpi(DeviceDpi), problem); f.ShowDialog(FindForm());
         if (f.Changed) Info(HoyoApi.Saved ? "HoYoLAB cookie saved" : "HoYoLAB cookie removed");
         return HoyoApi.Saved;
     }

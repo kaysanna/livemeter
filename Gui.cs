@@ -43,7 +43,7 @@ sealed class GuiNavigation : Control
     public GuiNavigation(){DoubleBuffered=true;Cursor=Cursors.Hand;TabStop=true;AccessibleRole=AccessibleRole.PageTabList;SetStyle(ControlStyles.ResizeRedraw|ControlStyles.Selectable,true);}
     Rectangle Item(int i)
     {
-        float s=DeviceDpi/96f;
+        float s=GuiScale.Dpi(DeviceDpi)/96f;
         return Vertical?new Rectangle((int)(13*s),(int)(i*49*s),Width-(int)(26*s),(int)(43*s)):
             new Rectangle((int)(i*91*s),0,(int)(84*s),Height);
     }
@@ -53,14 +53,14 @@ sealed class GuiNavigation : Control
     protected override void OnPaint(PaintEventArgs e)=>GuiRaster.WithSurface(e.Graphics,this,Vertical?GuiTheme.Sidebar:GuiTheme.Bg,PaintNavigation);
     void PaintNavigation(Graphics g)
     {
-        GuiRaster.ClearSurface(g,Vertical?GuiTheme.Sidebar:GuiTheme.Bg);g.SmoothingMode=SmoothingMode.AntiAlias;float s=DeviceDpi/96f;
+        GuiRaster.ClearSurface(g,Vertical?GuiTheme.Sidebar:GuiTheme.Bg);g.SmoothingMode=SmoothingMode.AntiAlias;float s=GuiScale.Dpi(DeviceDpi)/96f;
         for(int i=0;i<6;i++){
             var r=Vertical?new RectangleF(13*s,i*49*s,Width-26*s,43*s):new RectangleF(i*91*s,0,84*s,Height);if(!Vertical&&i!=selected)GuiTheme.Card(g,r,GuiTheme.Sidebar,6*s,false);if(i==selected)GuiTheme.Card(g,r,GuiTheme.Selected,(Vertical?9:6)*s,false);
             var color=i==selected?GuiTheme.Accent:GuiTheme.Dim;
             if(Vertical){if(i==selected)GuiTheme.Fill(g,new RectangleF(r.X,r.Y+r.Height/2-10*s,3*s,20*s),1*s,GuiTheme.Accent);
-                GuiTheme.Label(g,(i+1).ToString("00"),12,color,new(26*s,i*49*s,22*s,43*s),DeviceDpi,false,true);
-                GuiTheme.Label(g,Names[i],15,color,new(58*s,i*49*s,145*s,43*s),DeviceDpi,i==selected);
-            }else GuiTheme.Label(g,i==1?"Buffs":Names[i],13,color,new(i*91*s,0,84*s,Height),DeviceDpi,false,true);
+                GuiTheme.Label(g,(i+1).ToString("00"),12,color,new(26*s,i*49*s,22*s,43*s),GuiScale.Dpi(DeviceDpi),false,true);
+                GuiTheme.Label(g,Names[i],15,color,new(58*s,i*49*s,145*s,43*s),GuiScale.Dpi(DeviceDpi),i==selected);
+            }else GuiTheme.Label(g,i==1?"Buffs":Names[i],13,color,new(i*91*s,0,84*s,Height),GuiScale.Dpi(DeviceDpi),false,true);
         }
     }
 }
@@ -74,7 +74,7 @@ sealed class GuiSwitch : GlassControl
     // Glass switch: a glass capsule track (accent glass when on) and a bright glass knob with its own rim.
     protected override void Paint2(Graphics g){
         float tx=(float)Math.Floor(Width/S)-44;
-        GuiTheme.Label(g,Text,14,Checked||!DimWhenOff?GuiTheme.Text:GuiTheme.Dim,new(0,0,(tx-4)*S,32*S),DeviceDpi);
+        GuiTheme.Label(g,Text,14,Checked||!DimWhenOff?GuiTheme.Text:GuiTheme.Dim,new(0,0,(tx-4)*S,32*S),GuiScale.Dpi(DeviceDpi));
         var track=new RectangleF(tx*S,5*S,42*S,22*S);
         if(Checked)GuiGlass.Branded(g,track,11*S);else GuiGlass.Panel(g,track,GuiTheme.Control,11*S);
         var knob=new RectangleF((tx+(Checked?22:3))*S,8*S,16*S,16*S);
@@ -91,9 +91,9 @@ sealed class GuiSummary : GlassControl
     protected override void Paint2(Graphics g){
         int count=Compact?Math.Min(2,Values.Length):Values.Length;float gap=(Compact?12:18)*S,w=(Width-gap*(count-1))/Math.Max(1,count);
         for(int i=0;i<count;i++){var r=new RectangleF(i*(w+gap),0,w,Height);GuiTheme.Card(g,r,GuiTheme.Surface,Compact?9*S:12*S);
-            if(Compact)GuiTheme.PointText(g,i==0?"TEAM DAMAGE":Values[i].label,11,GuiTheme.Dim,new(r.X+13*S,12*S),DeviceDpi);else GuiTheme.Label(g,Values[i].label,11,GuiTheme.Dim,new(r.X,12*S,r.Width,20*S),DeviceDpi,true,true);
-            if(Compact)GuiTheme.PointText(g,Values[i].value,25,i==1?GuiTheme.Accent:GuiTheme.Text,new(r.X+13*S,37*S),DeviceDpi,true);else GuiTheme.Label(g,Values[i].value,30,i==1?GuiTheme.Accent:GuiTheme.Text,new(r.X,36*S,r.Width,44*S),DeviceDpi,true,true);
-            if(!Compact)GuiTheme.Label(g,Hints[i],12,GuiTheme.Dim,new(r.X,80*S,r.Width,22*S),DeviceDpi,false,true);
+            if(Compact)GuiTheme.PointText(g,i==0?"TEAM DAMAGE":Values[i].label,11,GuiTheme.Dim,new(r.X+13*S,12*S),GuiScale.Dpi(DeviceDpi));else GuiTheme.Label(g,Values[i].label,11,GuiTheme.Dim,new(r.X,12*S,r.Width,20*S),GuiScale.Dpi(DeviceDpi),true,true);
+            if(Compact)GuiTheme.PointText(g,Values[i].value,25,i==1?GuiTheme.Accent:GuiTheme.Text,new(r.X+13*S,37*S),GuiScale.Dpi(DeviceDpi),true);else GuiTheme.Label(g,Values[i].value,30,i==1?GuiTheme.Accent:GuiTheme.Text,new(r.X,36*S,r.Width,44*S),GuiScale.Dpi(DeviceDpi),true,true);
+            if(!Compact)GuiTheme.Label(g,Hints[i],12,GuiTheme.Dim,new(r.X,80*S,r.Width,22*S),GuiScale.Dpi(DeviceDpi),false,true);
         }
     }
 }
@@ -111,7 +111,7 @@ sealed class GuiDamage : GlassControl
     static Color Accent(int i)=> (i%3) switch{0=>Color.FromArgb(245,167,215),1=>Color.FromArgb(255,177,139),_=>Color.FromArgb(141,172,248)};
     protected override void Paint2(Graphics g){
         float s=S,w=Width/s;RectangleF R(float x,float y,float ww,float hh)=>new(x*s,y*s,ww*s,hh*s);
-        void T(float x,float y,float ww,float hh,string t,float px,Color c,bool bold=false,bool center=false)=>GuiTheme.Label(g,t,px,c,R(x,y,ww,hh),DeviceDpi,bold,center);
+        void T(float x,float y,float ww,float hh,string t,float px,Color c,bool bold=false,bool center=false)=>GuiTheme.Label(g,t,px,c,R(x,y,ww,hh),GuiScale.Dpi(DeviceDpi),bold,center);
         if(Empty){GuiTheme.Card(g,new(0,0,Width,Height),GuiTheme.Surface,14*s);float cx=w/2,top=(Height/s-334)/2;
             if(top<8)top=8;bool small=Height/s<420;if(small)top=24;
             if(!small)GuiBrand.Draw(g,R(cx-52,top,104,104));
@@ -120,16 +120,16 @@ sealed class GuiDamage : GlassControl
             emptyAction=Rectangle.Round(R(cx-121,title+112,242,38));GuiTheme.Card(g,emptyAction,GuiTheme.Accent,8*s,false);T(cx-121,title+112,242,38,"Choose logs folder",14,GuiTheme.Bg,true,true);
             if(!small)T(20,title+174,w-40,24,"Already connected? Start an attack in the game.",13,GuiTheme.Dim,false,true);return;
         }
-        if(Compact){for(int i=0;i<Math.Min(3,rows.Count);i++){var row=rows[i];float y=i*49;if(!GuiPortraits.Agent(g,row.Name,30,new PointF(10*s,y*s),DeviceDpi)){var icon=Portraits.For(row.Name);if(icon!=null)g.DrawImage(icon,R(10,y,30,30));}GuiTheme.PointText(g,row.Name,14,GuiTheme.Text,new(55*s,(y+4)*s),DeviceDpi,true);GuiTheme.Fill(g,R(194,y+11,w-331,7),3*s,GuiTheme.Track);GuiTheme.Fill(g,R(194,y+11,Math.Max(3,(float)Math.Floor((w-331)*row.Share/100)),7),3*s,Accent(i));GuiTheme.PointText(g,$"{row.Share:0.00}%",14,Accent(i),new((w-100)*s,(y+4)*s),DeviceDpi);}return;}
+        if(Compact){for(int i=0;i<Math.Min(3,rows.Count);i++){var row=rows[i];float y=i*49;if(!GuiPortraits.Agent(g,row.Name,30,new PointF(10*s,y*s),GuiScale.Dpi(DeviceDpi))){var icon=Portraits.For(row.Name);if(icon!=null)g.DrawImage(icon,R(10,y,30,30));}GuiTheme.PointText(g,row.Name,14,GuiTheme.Text,new(55*s,(y+4)*s),GuiScale.Dpi(DeviceDpi),true);GuiTheme.Fill(g,R(194,y+11,w-331,7),3*s,GuiTheme.Track);GuiTheme.Fill(g,R(194,y+11,Math.Max(3,(float)Math.Floor((w-331)*row.Share/100)),7),3*s,Accent(i));GuiTheme.PointText(g,$"{row.Share:0.00}%",14,Accent(i),new((w-100)*s,(y+4)*s),GuiScale.Dpi(DeviceDpi));}return;}
         T(0,0,400,36,"Team contribution",19,GuiTheme.Text,true);detailsAction=Rectangle.Round(R(w-148,4,144,28));GuiTheme.Card(g,detailsAction,GuiTheme.Chip,14*s,false);T(w-148,4,144,28,"This attempt",12,GuiTheme.Accent,true,true);
         GuiTheme.Card(g,R(0,46,w,257),GuiTheme.Surface,12*s);
-        for(int i=0;i<Math.Min(3,rows.Count);i++){var row=rows[i];float y=66+i*74;var color=Accent(i);if(!GuiPortraits.Agent(g,row.Name,42,new PointF(20*s,y*s),DeviceDpi)){var icon=Portraits.For(row.Name);if(icon!=null)g.DrawImage(icon,R(20,y,42,42));}GuiTheme.PointText(g,row.Name,16,GuiTheme.Text,new(78*s,(y+1)*s),DeviceDpi,true);GuiTheme.PointText(g,"Damage share",11,GuiTheme.Dim,new(78*s,(y+26)*s),DeviceDpi);
+        for(int i=0;i<Math.Min(3,rows.Count);i++){var row=rows[i];float y=66+i*74;var color=Accent(i);if(!GuiPortraits.Agent(g,row.Name,42,new PointF(20*s,y*s),GuiScale.Dpi(DeviceDpi))){var icon=Portraits.For(row.Name);if(icon!=null)g.DrawImage(icon,R(20,y,42,42));}GuiTheme.PointText(g,row.Name,16,GuiTheme.Text,new(78*s,(y+1)*s),GuiScale.Dpi(DeviceDpi),true);GuiTheme.PointText(g,"Damage share",11,GuiTheme.Dim,new(78*s,(y+26)*s),GuiScale.Dpi(DeviceDpi));
             float bw=w-576;GuiTheme.Fill(g,R(252,y+17,bw,9),4*s,GuiTheme.Track);GuiTheme.Fill(g,R(252,y+17,Math.Max(4,bw*(float)(row.Share/100)),9),4*s,color);
             T(w-300,y,160,42,row.Damage>=1e6?$"{row.Damage/1e6:0.00}M":row.Damage.ToString("N0"),17,GuiTheme.Text,true);T(w-116,y,90,42,$"{row.Share:0.00}%",15,color,true);}
-        GuiTheme.PointText(g,"DPS over time",19,GuiTheme.Text,new(0,332*s),DeviceDpi,true);GuiTheme.PointText(g,$"Team  ·  {Duration:0} sec",12,GuiTheme.Dim,new((w-160)*s,335*s),DeviceDpi);
+        GuiTheme.PointText(g,"DPS over time",19,GuiTheme.Text,new(0,332*s),GuiScale.Dpi(DeviceDpi),true);GuiTheme.PointText(g,$"Team  ·  {Duration:0} sec",12,GuiTheme.Dim,new((w-160)*s,335*s),GuiScale.Dpi(DeviceDpi));
         var mint=Color.FromArgb(113,215,193);
         GuiLines.Draw(g,new[]{((double)w-240,344d),((double)w-222,344d)},GuiTheme.Accent,2);
-        GuiTheme.PointText(g,"DPS",11,GuiTheme.Dim,new((w-215)*s,335*s),DeviceDpi);
+        GuiTheme.PointText(g,"DPS",11,GuiTheme.Dim,new((w-215)*s,335*s),GuiScale.Dpi(DeviceDpi));
         GuiTheme.Card(g,R(0,373,w,260),GuiTheme.Surface,12*s);
         const double plotLeft=76,plotTop=401,plotBottom=574;double plotRight=w-24,plotWidth=plotRight-plotLeft;
         foreach(var (start,end) in stunWindows) {
@@ -141,7 +141,7 @@ sealed class GuiDamage : GlassControl
             GuiLines.Draw(g,new[]{((double)x,plotTop),((double)right,plotTop)},Color.FromArgb(115,mint),2);
             if(right-x>=52) {
                 GuiTheme.Fill(g,R((x+right)/2-23,(float)plotTop+8,46,17),5*s,Color.FromArgb(44,113,215,193));
-                GuiRaster.Label(g,"STUN",9,mint,R((x+right)/2-23,(float)plotTop+8,46,17),DeviceDpi,true,true);
+                GuiRaster.Label(g,"STUN",9,mint,R((x+right)/2-23,(float)plotTop+8,46,17),GuiScale.Dpi(DeviceDpi),true,true);
             }
         }
         double peak=history.Length>0?Math.Max(1,history.Max(p=>p.dps)):1;
@@ -151,7 +151,7 @@ sealed class GuiDamage : GlassControl
         for(int i=0;i<5;i++){
             double y=plotTop+i*(plotBottom-plotTop)/4;
             GuiLines.Draw(g,new[]{(plotLeft,y),(plotRight,y)},i==4?GuiTheme.Border:GuiTheme.Grid);
-            GuiRaster.Label(g,DpsTick(max*(4-i)/4),10,GuiTheme.Dim,R(8,(float)y-12,58,24),DeviceDpi,false,false,true);
+            GuiRaster.Label(g,DpsTick(max*(4-i)/4),10,GuiTheme.Dim,R(8,(float)y-12,58,24),GuiScale.Dpi(DeviceDpi),false,false,true);
         }
         double step=new[]{1d,2d,5d,10d,15d,30d,60d,120d,300d,600d,1200d,3600d}.FirstOrDefault(t=>t>=Duration/5);
         if(step==0)step=Math.Pow(10,Math.Ceiling(Math.Log10(Math.Max(1,Duration/5))));
@@ -163,7 +163,7 @@ sealed class GuiDamage : GlassControl
             GuiLines.Draw(g,new[]{(pos,plotBottom),(pos,plotBottom+4)},GuiTheme.Border);
             float x=(float)Math.Clamp(pos-30,plotLeft,plotRight-60);
             int seconds=(int)Math.Round(t);
-            GuiRaster.Label(g,$"{seconds/60:00}:{seconds%60:00}",10,GuiTheme.Dim,R(x,585,60,24),DeviceDpi,false,t>0&&t<Duration,t==Duration);
+            GuiRaster.Label(g,$"{seconds/60:00}:{seconds%60:00}",10,GuiTheme.Dim,R(x,585,60,24),GuiScale.Dpi(DeviceDpi),false,t>0&&t<Duration,t==Duration);
         }
         if(history.Length>1){
             var pts=history.Select(p=>(plotLeft+Math.Clamp(p.time/Math.Max(.5,Duration),0,1)*plotWidth,plotBottom-p.dps/max*(plotBottom-plotTop))).ToArray();
@@ -187,7 +187,7 @@ sealed class GuiScrollHost : Panel,IMessageFilter
     Control content;readonly Control scrollStrip;int minW,minH,rightGap,offset;bool dragging;float dragAnchor;
     public GuiScrollHost(){scrollStrip=new ScrollStrip(this);Controls.Add(scrollStrip);DoubleBuffered=true;BackColor=GuiTheme.Bg;TabStop=true;Application.AddMessageFilter(this);}
     public void SetContent(Control c,int width,int height,int gap){content=c;minW=width;minH=height;rightGap=gap;Fit();}
-    void Fit(){if(content==null)return;offset=Math.Clamp(offset,0,Math.Max(0,minH-Height));bool compact=content is CtlTab tab&&tab.CompactGui;content.SetBounds(0,compact?0:-offset,Math.Max(minW,ClientSize.Width-rightGap),compact?ClientSize.Height:Math.Max(minH,ClientSize.Height));if(compact)((CtlTab)content).SetGuiScrollOffset((int)(offset/(DeviceDpi/96f)));scrollStrip.SetBounds(Math.Max(0,Width-(int)Math.Ceiling(14*DeviceDpi/96f)),0,(int)Math.Ceiling(14*DeviceDpi/96f),Height);scrollStrip.Visible=minH>Height;scrollStrip.BringToFront();scrollStrip.Invalidate();Invalidate();}
+    void Fit(){if(content==null)return;offset=Math.Clamp(offset,0,Math.Max(0,minH-Height));bool compact=content is CtlTab tab&&tab.CompactGui;content.SetBounds(0,compact?0:-offset,Math.Max(minW,ClientSize.Width-rightGap),compact?ClientSize.Height:Math.Max(minH,ClientSize.Height));if(compact)((CtlTab)content).SetGuiScrollOffset((int)(offset/(GuiScale.Dpi(DeviceDpi)/96f)));scrollStrip.SetBounds(Math.Max(0,Width-(int)Math.Ceiling(14*GuiScale.Dpi(DeviceDpi)/96f)),0,(int)Math.Ceiling(14*GuiScale.Dpi(DeviceDpi)/96f),Height);scrollStrip.Visible=minH>Height;scrollStrip.BringToFront();scrollStrip.Invalidate();Invalidate();}
     protected override void OnResize(EventArgs e){base.OnResize(e);Fit();}
     bool OwnsControl(Control c){for(;c!=null;c=c.Parent)if(c==this)return true;return false;}
     public bool PreFilterMessage(ref Message m){if(m.Msg!=0x20a||!Visible||content==null)return false;var target=Control.FromChildHandle(m.HWnd);if(!OwnsControl(target)||!ClientRectangle.Contains(PointToClient(Cursor.Position)))return false;if(target is Table t&&t.CanScrollGui)return false;int delta=(short)((long)m.WParam>>16);ScrollBy(-delta/2);return true;}
@@ -195,22 +195,22 @@ sealed class GuiScrollHost : Panel,IMessageFilter
     protected override void OnMouseWheel(MouseEventArgs e){ScrollBy(-e.Delta/2);base.OnMouseWheel(e);}
     (bool Compact,float Top,float Length,float Thumb) Track()
     {
-        float s=DeviceDpi/96f;bool compact=content is CtlTab tab&&tab.CompactGui;
+        float s=GuiScale.Dpi(DeviceDpi)/96f;bool compact=content is CtlTab tab&&tab.CompactGui;
         float top=compact?109*s:0,length=compact?Math.Max(1,Height-top-19*s):Height;
         float visible=compact?Math.Max(1,Height-top):Height,total=compact?Math.Max(1,minH-top):Math.Max(1,minH);
         float thumb=Math.Min(length,Math.Max((compact?40:24)*s,length*visible/total));return(compact,top,length,thumb);
     }
-    protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(e.Button==MouseButtons.Left&&e.X>Width-14*DeviceDpi/96f&&minH>Height){var track=Track();if(track.Compact&&(e.Y<track.Top||e.Y>track.Top+track.Length))return;float thumbTop=track.Top+(track.Length-track.Thumb)*offset/Math.Max(1,minH-Height);dragAnchor=e.Y>=thumbTop&&e.Y<=thumbTop+track.Thumb?e.Y-thumbTop:track.Thumb/2;dragging=true;Capture=true;Drag(e.Y);}}
+    protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(e.Button==MouseButtons.Left&&e.X>Width-14*GuiScale.Dpi(DeviceDpi)/96f&&minH>Height){var track=Track();if(track.Compact&&(e.Y<track.Top||e.Y>track.Top+track.Length))return;float thumbTop=track.Top+(track.Length-track.Thumb)*offset/Math.Max(1,minH-Height);dragAnchor=e.Y>=thumbTop&&e.Y<=thumbTop+track.Thumb?e.Y-thumbTop:track.Thumb/2;dragging=true;Capture=true;Drag(e.Y);}}
     void Drag(int y){var track=Track();offset=Math.Clamp((int)Math.Round((y-track.Top-dragAnchor)/Math.Max(1,track.Length-track.Thumb)*(minH-Height)),0,Math.Max(0,minH-Height));Fit();}
     protected override void OnMouseMove(MouseEventArgs e){base.OnMouseMove(e);if(dragging)Drag(e.Y);}
     protected override void OnMouseUp(MouseEventArgs e){dragging=false;Capture=false;base.OnMouseUp(e);}
     protected override void OnMouseCaptureChanged(EventArgs e){if(!Capture)dragging=false;base.OnMouseCaptureChanged(e);}
-    protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);GuiRaster.WithSurface(e.Graphics,this,GuiTheme.Bg,g=>{if(minH<=Height)return;float s=DeviceDpi/96f;var track=Track();float y=track.Top+(track.Length-track.Thumb)*offset/Math.Max(1,minH-Height);GuiTheme.Fill(g,new(Width-10*s,track.Top,4*s,track.Length),2*s,GuiTheme.Border);GuiTheme.Fill(g,new(Width-10*s,y,4*s,track.Thumb),2*s,GuiTheme.Accent);});}
+    protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);GuiRaster.WithSurface(e.Graphics,this,GuiTheme.Bg,g=>{if(minH<=Height)return;float s=GuiScale.Dpi(DeviceDpi)/96f;var track=Track();float y=track.Top+(track.Length-track.Thumb)*offset/Math.Max(1,minH-Height);GuiTheme.Fill(g,new(Width-10*s,track.Top,4*s,track.Length),2*s,GuiTheme.Border);GuiTheme.Fill(g,new(Width-10*s,y,4*s,track.Thumb),2*s,GuiTheme.Accent);});}
     sealed class ScrollStrip : Control{
         readonly GuiScrollHost owner;
         public ScrollStrip(GuiScrollHost owner){this.owner=owner;DoubleBuffered=true;TabStop=false;}
         protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);owner.OnMouseDown(new MouseEventArgs(e.Button,e.Clicks,owner.Width-Width+e.X,e.Y,e.Delta));}
-        protected override void OnPaint(PaintEventArgs e){GuiRaster.WithSurface(e.Graphics,this,GuiTheme.Bg,g=>{float s=DeviceDpi/96f;var t=owner.Track();float y=t.Top+(t.Length-t.Thumb)*owner.offset/Math.Max(1,owner.minH-owner.Height);GuiTheme.Fill(g,new(Width-10*s,t.Top,4*s,t.Length),2*s,GuiTheme.Border);GuiTheme.Fill(g,new(Width-10*s,y,4*s,t.Thumb),2*s,GuiTheme.Accent);});}
+        protected override void OnPaint(PaintEventArgs e){GuiRaster.WithSurface(e.Graphics,this,GuiTheme.Bg,g=>{float s=GuiScale.Dpi(DeviceDpi)/96f;var t=owner.Track();float y=t.Top+(t.Length-t.Thumb)*owner.offset/Math.Max(1,owner.minH-owner.Height);GuiTheme.Fill(g,new(Width-10*s,t.Top,4*s,t.Length),2*s,GuiTheme.Border);GuiTheme.Fill(g,new(Width-10*s,y,4*s,t.Thumb),2*s,GuiTheme.Accent);});}
     }
     protected override void Dispose(bool disposing){if(disposing)Application.RemoveMessageFilter(this);base.Dispose(disposing);}
 }
@@ -226,7 +226,7 @@ sealed class GuiWindowButton : Control
     // Icons are drawn as strokes centered on the button, not as font glyphs: each glyph sits at a different
     // height in the font, which is what put the three of them out of line.
     protected override void OnPaint(PaintEventArgs e)=>GuiRaster.WithSurface(e.Graphics,this,Back,g=>{
-        float s=DeviceDpi/96f;bool close=glyph=="×",max=glyph=="□";
+        float s=GuiScale.Dpi(DeviceDpi)/96f;bool close=glyph=="×",max=glyph=="□";
         if(hot){var r=new RectangleF(0,0,Width,Height);if(close)GuiGlass.Tinted(g,r,Color.FromArgb(200,196,58,82),6*s);else GuiGlass.Panel(g,r,GuiTheme.Hover,6*s);}
         var state=g.Save();
         try{
@@ -242,5 +242,5 @@ sealed class GuiWindowButton : Control
 
 sealed class GuiMenuRenderer : ToolStripProfessionalRenderer
 {
-    protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)=>GuiRaster.WithSurface(e.Graphics,e.ToolStrip,e.TextRectangle,e.Item.Selected?GuiTheme.Hover:GuiTheme.Surface,g=>GuiRaster.Label(g,e.Text,14,e.Item.Enabled?GuiTheme.Text:GuiTheme.Dim,new(Point.Empty,e.TextRectangle.Size),e.ToolStrip.DeviceDpi));
+    protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)=>GuiRaster.WithSurface(e.Graphics,e.ToolStrip,e.TextRectangle,e.Item.Selected?GuiTheme.Hover:GuiTheme.Surface,g=>GuiRaster.Label(g,e.Text,14,e.Item.Enabled?GuiTheme.Text:GuiTheme.Dim,new(Point.Empty,e.TextRectangle.Size),GuiScale.Dpi(e.ToolStrip.DeviceDpi)));
 }

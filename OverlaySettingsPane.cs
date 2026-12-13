@@ -48,7 +48,7 @@ sealed class OverlaySettingsPane : Form
 
     public OverlaySettingsPane(OverlayPreferences prefs,Func<Engine> engine,float scale=0)
     {
-        this.prefs=prefs;this.engine=engine;s=scale>0?scale:DeviceDpi/96f;
+        this.prefs=prefs;this.engine=engine;s=scale>0?scale:GuiScale.Dpi(DeviceDpi)/96f;
         Text="Overlay settings";StartPosition=FormStartPosition.CenterParent;ShowInTaskbar=false;
         FormBorderStyle=FormBorderStyle.Sizable;MinimizeBox=false;MaximizeBox=false;AutoScaleMode=AutoScaleMode.None;
         Font=new Font("Segoe UI",14*s,GraphicsUnit.Pixel);BackColor=GuiTheme.Bg;ForeColor=GuiTheme.Text;
@@ -57,7 +57,7 @@ sealed class OverlaySettingsPane : Form
         rail=new ModuleRail(prefs,s){Dock=DockStyle.Left,Width=P(236)};rail.Selected+=SelectModule;
         header=new PageHeader(s){Dock=DockStyle.Top,Height=P(92)};
         var footer=new MeshPanel(GuiTheme.Surface){Dock=DockStyle.Bottom,Height=P(68),TopLine=true};
-        reset=new GuiDialogButton("Reset to default",DeviceDpi,false);var done=new GuiDialogButton("Done",DeviceDpi,true){DialogResult=DialogResult.OK};
+        reset=new GuiDialogButton("Reset to default",GuiScale.Dpi(DeviceDpi),false);var done=new GuiDialogButton("Done",GuiScale.Dpi(DeviceDpi),true){DialogResult=DialogResult.OK};
         footer.Controls.AddRange(new Control[]{status,reset,done});
         footer.Resize+=(_,_)=>{int h=P(38),y=(footer.Height-h)/2;done.SetBounds(footer.Width-P(24)-P(120),y,P(120),h);reset.SetBounds(done.Left-P(12)-P(172),y,P(172),h);status.SetBounds(P(24),y,Math.Max(0,reset.Left-P(40)),h);};
         var page=new MeshPanel(GuiTheme.Bg){Dock=DockStyle.Fill};
@@ -297,7 +297,7 @@ sealed class OverlaySettingsPane : Form
         return n;
     }
     Choice Pick()=>new(){Modern=true,GuiBackColor=GuiTheme.Surface};
-    GuiDialogButton Button(string text)=>new(text,DeviceDpi,false);
+    GuiDialogButton Button(string text)=>new(text,GuiScale.Dpi(DeviceDpi),false);
     protected override void Dispose(bool disposing){if(disposing)saveTimer.Dispose();base.Dispose(disposing);}
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd,int attr,ref int value,int size);
 
@@ -354,7 +354,7 @@ sealed class OverlaySettingsPane : Form
         protected override void OnPaint(PaintEventArgs e)=>GuiRaster.WithSurface(e.Graphics,this,GuiTheme.Bg,g=>{
             GuiRaster.ClearSurface(g,GuiTheme.Bg);g.SmoothingMode=SmoothingMode.AntiAlias;
             GuiTheme.Card(g,new RectangleF(0,0,Width,Height),GuiTheme.Surface,12*s);
-            GuiTheme.Label(g,title,11.5f,GuiTheme.Accent,new RectangleF(P(20),P(14),Width-P(40),P(20)),DeviceDpi,true);
+            GuiTheme.Label(g,title,11.5f,GuiTheme.Accent,new RectangleF(P(20),P(14),Width-P(40),P(20)),GuiScale.Dpi(DeviceDpi),true);
         });
     }
 
@@ -364,8 +364,8 @@ sealed class OverlaySettingsPane : Form
         public PageHeader(float s){this.s=s;DoubleBuffered=true;ResizeRedraw=true;}
         protected override void OnPaint(PaintEventArgs e)=>GuiRaster.WithSurface(e.Graphics,this,GuiTheme.Bg,g=>{
             GuiRaster.ClearSurface(g,GuiTheme.Bg);
-            GuiTheme.PointText(g,Title,26,GuiTheme.Text,new PointF(24*s,22*s),DeviceDpi,true);
-            GuiTheme.PointText(g,About,14,GuiTheme.Dim,new PointF(24*s,60*s),DeviceDpi);
+            GuiTheme.PointText(g,Title,26,GuiTheme.Text,new PointF(24*s,22*s),GuiScale.Dpi(DeviceDpi),true);
+            GuiTheme.PointText(g,About,14,GuiTheme.Dim,new PointF(24*s,60*s),GuiScale.Dpi(DeviceDpi));
         });
     }
 
@@ -400,19 +400,19 @@ sealed class OverlaySettingsPane : Form
         protected override void OnPaint(PaintEventArgs e)=>GuiRaster.WithSurface(e.Graphics,this,GuiTheme.Sidebar,g=>{
             GuiRaster.ClearSurface(g,GuiTheme.Sidebar);g.SmoothingMode=SmoothingMode.AntiAlias;
             GuiLines.Draw(g,new[]{((double)Width/s-1,0d),((double)Width/s-1,(double)Height/s)},GuiTheme.Hairline);
-            GuiTheme.PointText(g,"Overlays",22,GuiTheme.Text,new PointF(24*s,24*s),DeviceDpi,true);
-            GuiTheme.PointText(g,"Pick a module to customize",13,GuiTheme.Dim,new PointF(24*s,58*s),DeviceDpi);
+            GuiTheme.PointText(g,"Overlays",22,GuiTheme.Text,new PointF(24*s,24*s),GuiScale.Dpi(DeviceDpi),true);
+            GuiTheme.PointText(g,"Pick a module to customize",13,GuiTheme.Dim,new PointF(24*s,58*s),GuiScale.Dpi(DeviceDpi));
             foreach(var (index,box,group) in Items()){
-                if(group!=null)GuiTheme.Label(g,group,11,GuiTheme.Dim,new RectangleF(24*s,box.Y-24*s,box.Width,20*s),DeviceDpi,true);
+                if(group!=null)GuiTheme.Label(g,group,11,GuiTheme.Dim,new RectangleF(24*s,box.Y-24*s,box.Width,20*s),GuiScale.Dpi(DeviceDpi),true);
                 var page=Pages[index];bool on=page.Module==current;
                 if(on)GuiTheme.Card(g,box,GuiTheme.Selected,9*s,false);else if(index==hover)GuiTheme.Card(g,box,GuiTheme.Hover,9*s,false);
                 if(on)GuiTheme.Fill(g,new RectangleF(box.X,box.Y+box.Height/2-11*s,3*s,22*s),1*s,GuiTheme.Accent);
-                GuiTheme.Label(g,page.Name,15,on?GuiTheme.Accent:GuiTheme.Text,new RectangleF(box.X+16*s,box.Y+6*s,box.Width-24*s,24*s),DeviceDpi,on);
+                GuiTheme.Label(g,page.Name,15,on?GuiTheme.Accent:GuiTheme.Text,new RectangleF(box.X+16*s,box.Y+6*s,box.Width-24*s,24*s),GuiScale.Dpi(DeviceDpi),on);
                 var (text,color)=State(page.Module);
                 GuiTheme.Fill(g,new RectangleF(box.X+16*s,box.Y+35*s,6*s,6*s),3*s,color);
-                GuiTheme.Label(g,text,12,GuiTheme.Dim,new RectangleF(box.X+28*s,box.Y+28*s,box.Width-36*s,20*s),DeviceDpi);
+                GuiTheme.Label(g,text,12,GuiTheme.Dim,new RectangleF(box.X+28*s,box.Y+28*s,box.Width-36*s,20*s),GuiScale.Dpi(DeviceDpi));
             }
-            GuiTheme.Label(g,"Saved automatically",12,GuiTheme.Dim,new RectangleF(24*s,Height-40*s,Width-48*s,20*s),DeviceDpi);
+            GuiTheme.Label(g,"Saved automatically",12,GuiTheme.Dim,new RectangleF(24*s,Height-40*s,Width-48*s,20*s),GuiScale.Dpi(DeviceDpi));
         });
     }
 
@@ -426,7 +426,7 @@ sealed class OverlaySettingsPane : Form
         protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);SetWindowTheme(Handle,"DarkMode_Explorer",null);}
         protected override void OnPaintBackground(PaintEventArgs e)=>GuiRaster.WithSurface(e.Graphics,this,token,g=>{
             GuiRaster.ClearSurface(g,token);
-            if(TopLine)GuiLines.Draw(g,new[]{(0d,0d),((double)Width/(DeviceDpi/96f),0d)},GuiTheme.Hairline);
+            if(TopLine)GuiLines.Draw(g,new[]{(0d,0d),((double)Width/(GuiScale.Dpi(DeviceDpi)/96f),0d)},GuiTheme.Hairline);
         });
     }
 
@@ -447,10 +447,10 @@ sealed class OverlaySettingsPane : Form
             if(line.Length>0)lines.Add(line);return lines;
         }
         protected override void OnPaint(PaintEventArgs e)=>GuiRaster.WithSurface(e.Graphics,this,token,g=>{
-            GuiRaster.ClearSurface(g,token);float s=DeviceDpi/96f;
-            if(!Wrap){GuiTheme.Label(g,Text,Px,Ink,ClientRectangle,DeviceDpi);return;}
+            GuiRaster.ClearSurface(g,token);float s=GuiScale.Dpi(DeviceDpi)/96f;
+            if(!Wrap){GuiTheme.Label(g,Text,Px,Ink,ClientRectangle,GuiScale.Dpi(DeviceDpi));return;}
             var lines=Lines(Text,Px,Width/s);
-            for(int i=0;i<lines.Count;i++)GuiTheme.Label(g,lines[i],Px,Ink,new RectangleF(0,i*LineHeight*s,Width,LineHeight*s),DeviceDpi);
+            for(int i=0;i<lines.Count;i++)GuiTheme.Label(g,lines[i],Px,Ink,new RectangleF(0,i*LineHeight*s,Width,LineHeight*s),GuiScale.Dpi(DeviceDpi));
         });
     }
 
@@ -489,7 +489,7 @@ sealed class OverlaySettingsPane : Form
         }
         protected override void OnLayout(LayoutEventArgs e)
         {
-            int h=Height,gap=(int)(6*DeviceDpi/96f);
+            int h=Height,gap=(int)(6*GuiScale.Dpi(DeviceDpi)/96f);
             minus.SetBounds(0,0,h,h);plus.SetBounds(Width-h,0,h,h);field.SetBounds(h+gap,0,Math.Max(10,Width-2*h-2*gap),h);base.OnLayout(e);
         }
         protected override void OnPaintBackground(PaintEventArgs e)=>GuiRaster.WithSurface(e.Graphics,this,GuiTheme.Surface,g=>GuiRaster.ClearSurface(g,GuiTheme.Surface));

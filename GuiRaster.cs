@@ -48,13 +48,13 @@ static class GuiRaster
         =>WithSurfaceCore(destination,size,null,background,paint,Point.Empty,Point.Empty,0,false,float.NaN);
     public static void WithSurface(Graphics destination,Control owner,Color background,Action<Graphics> paint)
     {
-        var origin=Origin(owner);float scale=owner.DeviceDpi/96f;
+        var origin=Origin(owner);float scale=GuiScale.Dpi(owner.DeviceDpi)/96f;
         WithSurfaceCore(destination,owner.ClientSize,null,background,paint,origin,LogicalOrigin(origin,scale),scale,owner is TextBox,EditorCenter(owner,scale),owner);
     }
     public static void WithSurface(Graphics destination,Control owner,Rectangle area,Color background,Action<Graphics> paint)
     {
         if(area.Width<=0||area.Height<=0)return;
-        var origin=Origin(owner);origin.Offset(area.Location);float scale=owner.DeviceDpi/96f;
+        var origin=Origin(owner);origin.Offset(area.Location);float scale=GuiScale.Dpi(owner.DeviceDpi)/96f;
         WithSurfaceCore(destination,area.Size,area,background,paint,origin,LogicalOrigin(origin,scale),scale,owner is TextBox,EditorCenter(owner,scale),owner);
     }
     static Point Origin(Control owner)

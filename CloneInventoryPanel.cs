@@ -45,20 +45,20 @@ sealed class CloneInventoryPanel : Panel
     // The mesh and the three glass cards. Transparent children ask for this same background behind themselves.
     protected override void OnPaintBackground(PaintEventArgs e)
     {
-        GuiRaster.WithSurface(e.Graphics,this,GuiTheme.Bg,g=>{float s=DeviceDpi/96f;
+        GuiRaster.WithSurface(e.Graphics,this,GuiTheme.Bg,g=>{float s=GuiScale.Dpi(DeviceDpi)/96f;
             GuiGlass.Panel(g,stepsCard,GuiTheme.Surface,14*s);GuiGlass.Panel(g,dropCard,GuiTheme.Control,14*s);GuiGlass.Panel(g,noticeCard,GuiTheme.Surface,14*s);});
     }
     void ShowError(Exception ex){status.Text="Could not convert: "+ex.Message;}
     protected override void Dispose(bool disposing){base.Dispose(disposing);if(disposing)bodyFont?.Dispose();}
     protected override void OnLayout(LayoutEventArgs e)
     {
-        base.OnLayout(e);float s=DeviceDpi/96f;int P(float v)=>(int)Math.Round(v*s);int w=ClientSize.Width;
+        base.OnLayout(e);float s=GuiScale.Dpi(DeviceDpi)/96f;int P(float v)=>(int)Math.Round(v*s);int w=ClientSize.Width;
         int pad=P(22),inner=Math.Max(10,w-pad*2);
         stepsCard=new Rectangle(0,0,w,P(276));dropCard=new Rectangle(0,P(292),w,P(84));noticeCard=new Rectangle(0,P(392),w,P(206));
         instructions.SetBounds(pad,P(18),inner,P(136));tool.SetBounds(pad,P(158),inner,P(28));
         paste.SetBounds(pad,P(208),P(210),P(44));browse.SetBounds(pad+P(224),P(208),P(200),P(44));
         drop.SetBounds(pad,dropCard.Y+P(4),inner,dropCard.Height-P(8));notice.SetBounds(pad,noticeCard.Y+P(18),inner,noticeCard.Height-P(28));status.SetBounds(pad,P(614),inner,P(90));
         Invalidate();
-        if(fontDpi!=DeviceDpi){var previous=bodyFont;bodyFont=new Font("Segoe UI",12*DeviceDpi/96f,FontStyle.Regular,GraphicsUnit.Pixel);fontDpi=DeviceDpi;foreach(var label in new Control[]{instructions,notice,status,drop,tool})label.Font=bodyFont;previous?.Dispose();}
+        if(fontDpi!=GuiScale.Dpi(DeviceDpi)){var previous=bodyFont;bodyFont=new Font("Segoe UI",12*GuiScale.Dpi(DeviceDpi)/96f,FontStyle.Regular,GraphicsUnit.Pixel);fontDpi=GuiScale.Dpi(DeviceDpi);foreach(var label in new Control[]{instructions,notice,status,drop,tool})label.Font=bodyFont;previous?.Dispose();}
     }
 }

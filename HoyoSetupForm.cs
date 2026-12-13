@@ -26,8 +26,8 @@ sealed class HoyoSetupForm : Form
         save.Click+=(_,_)=>Save();cancel.Click+=(_,_)=>Close();forget.Enabled=HoyoApi.Saved;forget.Click+=(_,_)=>{HoyoApi.Forget();Changed=true;Close();};AcceptButton=save;CancelButton=cancel;cancel.DialogResult=DialogResult.Cancel;
         KeyDown+=(_,e)=>{if(e.KeyCode==Keys.Escape)Close();};
         FormClosed+=(_,_)=>{if(Owner is MainForm parent)parent.SetGuiModalOpen(false);};
-        Shown+=(_,_)=>{if(Owner is MainForm parent)parent.SetGuiModalOpen(true);var wa=Screen.FromControl(this).WorkingArea;if(Owner!=null&&Owner.ClientSize.Width>=P(1300)&&Owner.ClientSize.Height>=P(900))Location=Owner.PointToScreen(new Point(P(402),P(162)));if(Height>wa.Height-P(40))Height=wa.Height-P(40);if(Width>wa.Width-P(40))Width=wa.Width-P(40);Location=new Point(Math.Clamp(Left,wa.Left,Math.Max(wa.Left,wa.Right-Width)),Math.Clamp(Top,wa.Top,Math.Max(wa.Top,wa.Bottom-Height)));ApplyGuiRegion(DeviceDpi/96f);};
-        SizeChanged+=(_,_)=>{if(IsHandleCreated)ApplyGuiRegion(DeviceDpi/96f);};
+        Shown+=(_,_)=>{if(Owner is MainForm parent)parent.SetGuiModalOpen(true);var wa=Screen.FromControl(this).WorkingArea;if(Owner!=null&&Owner.ClientSize.Width>=P(1300)&&Owner.ClientSize.Height>=P(900))Location=Owner.PointToScreen(new Point(P(402),P(162)));if(Height>wa.Height-P(40))Height=wa.Height-P(40);if(Width>wa.Width-P(40))Width=wa.Width-P(40);Location=new Point(Math.Clamp(Left,wa.Left,Math.Max(wa.Left,wa.Right-Width)),Math.Clamp(Top,wa.Top,Math.Max(wa.Top,wa.Bottom-Height)));ApplyGuiRegion(GuiScale.Dpi(DeviceDpi)/96f);};
+        SizeChanged+=(_,_)=>{if(IsHandleCreated)ApplyGuiRegion(GuiScale.Dpi(DeviceDpi)/96f);};
         DpiChanged+=(_,e)=>{float next=e.DeviceDpiNew/96f;float ratio=next/s;if(Math.Abs(ratio-1)>0.0001f)Scale(new SizeF(ratio,ratio));s=next;body.AutoScrollMinSize=new Size(P(815),P(715));ApplyGuiRegion(next);Invalidate(true);};
     }
     // Pillow's rounded rectangle includes its last row/column. Use the same binary
@@ -69,18 +69,18 @@ sealed class HoyoSetupForm : Form
         if(!pending.IsEmpty)path.AddRectangle(pending);
         var old=Region;Region=new Region(path);old?.Dispose();
     }
-    protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);GuiRaster.WithSurface(e.Graphics,this,GuiTheme.Surface,g=>GuiTheme.Card(g,new(0,0,Width-1,Height-1),GuiTheme.Surface,18*DeviceDpi/96f));}
+    protected override void OnPaint(PaintEventArgs e){base.OnPaint(e);GuiRaster.WithSurface(e.Graphics,this,GuiTheme.Surface,g=>GuiTheme.Card(g,new(0,0,Width-1,Height-1),GuiTheme.Surface,18*GuiScale.Dpi(DeviceDpi)/96f));}
 }
 sealed class GuiDialogButton : Button
 {
     readonly int dpi;readonly bool primary;
     public GuiDialogButton(string text,int dpi,bool primary){Text=text;this.dpi=dpi;this.primary=primary;FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;UseMnemonic=false;Cursor=Cursors.Hand;SetStyle(ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer,true);}
-    protected override void OnPaint(PaintEventArgs e)=>GuiRaster.WithSurface(e.Graphics,this,GuiTheme.Surface,g=>{float s=DeviceDpi/96f;GuiTheme.Card(g,new(0,0,Width,Height),primary?GuiTheme.Accent:Color.FromArgb(35,37,48),8*s,!primary);GuiTheme.Label(g,Text,14,Enabled?(primary?GuiTheme.Bg:GuiTheme.Text):GuiTheme.Dim,ClientRectangle,DeviceDpi,true,true);if(Focused)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-4,-4));});
+    protected override void OnPaint(PaintEventArgs e)=>GuiRaster.WithSurface(e.Graphics,this,GuiTheme.Surface,g=>{float s=GuiScale.Dpi(DeviceDpi)/96f;GuiTheme.Card(g,new(0,0,Width,Height),primary?GuiTheme.Accent:Color.FromArgb(35,37,48),8*s,!primary);GuiTheme.Label(g,Text,14,Enabled?(primary?GuiTheme.Bg:GuiTheme.Text):GuiTheme.Dim,ClientRectangle,GuiScale.Dpi(DeviceDpi),true,true);if(Focused)ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-4,-4));});
 }
 
 sealed class GuiTextLabel : Control
 {
     public float PixelSize;public bool Semibold,PointAnchor;
     public GuiTextLabel(){DoubleBuffered=true;TabStop=false;}
-    protected override void OnPaint(PaintEventArgs e)=>GuiRaster.WithSurface(e.Graphics,this,BackColor,g=>{if(PointAnchor)GuiTheme.PointText(g,Text,PixelSize,ForeColor,Point.Empty,DeviceDpi,Semibold);else GuiTheme.Label(g,Text,PixelSize,ForeColor,ClientRectangle,DeviceDpi,Semibold);});
+    protected override void OnPaint(PaintEventArgs e)=>GuiRaster.WithSurface(e.Graphics,this,BackColor,g=>{if(PointAnchor)GuiTheme.PointText(g,Text,PixelSize,ForeColor,Point.Empty,GuiScale.Dpi(DeviceDpi),Semibold);else GuiTheme.Label(g,Text,PixelSize,ForeColor,ClientRectangle,GuiScale.Dpi(DeviceDpi),Semibold);});
 }

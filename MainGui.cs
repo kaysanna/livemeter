@@ -15,7 +15,7 @@ sealed partial class MainForm
     readonly Field battleSearch=new("Search by team or enemy");
     readonly GuiSwitch pinSwitch=new("Pin on top"),overlaySwitch=new("Buff Overlay"),overlayV2Switch=new("Overlay V2");
     readonly Pill overlaySettings=new("Overlay settings"){GuiBackColor=GuiTheme.Sidebar};
-    void ShowOverlaySettings(){OverlayWindowState.PlaceUnpositioned(overlayPreferences,Screen.FromControl(this).Bounds);using var pane=new OverlaySettingsPane(overlayPreferences,()=>engine,DeviceDpi/96f);pane.ShowDialog(this);}
+    void ShowOverlaySettings(){OverlayWindowState.PlaceUnpositioned(overlayPreferences,Screen.FromControl(this).Bounds);using var pane=new OverlaySettingsPane(overlayPreferences,()=>engine,GuiScale.Dpi(DeviceDpi)/96f);pane.ShowDialog(this);}
     readonly GuiScrollHost ctlViewport=new(){BorderStyle=BorderStyle.None};
     readonly Pill checkUpdates=new("Check for updates"){Enabled=false};
     readonly Pill restartUpdate=new("Restart now to apply"){GuiPlain=true,GuiPlainSize=11,GuiPlainColor=GuiTheme.Accent,Visible=false};
@@ -58,7 +58,7 @@ sealed partial class MainForm
     // Keep one desktop layout while resizing.
     bool WideGui => true;
     Size GuiMinimumClient => new Size(1440,980);
-    void UpdateMinimumSize(){float k=DeviceDpi/96f;var m=GuiMinimumClient;var size=new Size((int)Math.Round(m.Width*k),(int)Math.Round(m.Height*k));MinimumSize=size;}
+    void UpdateMinimumSize(){float k=GuiScale.Dpi(DeviceDpi)/96f;var m=GuiMinimumClient;var size=new Size((int)Math.Round(m.Width*k),(int)Math.Round(m.Height*k));MinimumSize=size;}
     bool showDamageDetails,guiReady,guiModalOpen;
     public void SetGuiModalOpen(bool value){guiModalOpen=value;LayoutAll();Invalidate(true);}
     void InitializeGui(){
@@ -98,12 +98,12 @@ sealed partial class MainForm
         if(!guiReady||changingGuiChrome)return;
         UpdateMinimumSize();
         {
-            float scale=DeviceDpi/96f;var minimum=GuiMinimumClient;
+            float scale=GuiScale.Dpi(DeviceDpi)/96f;var minimum=GuiMinimumClient;
             var required=new Size(Math.Max(ClientSize.Width,(int)Math.Round(minimum.Width*scale)),Math.Max(ClientSize.Height,(int)Math.Round(minimum.Height*scale)));
             if(ClientSize!=required){changingGuiChrome=true;try{ClientSize=required;}finally{changingGuiChrome=false;}}
         }
         var chrome=FormBorderStyle.None;
-        if(FormBorderStyle!=chrome){changingGuiChrome=true;try{var size=ClientSize;MinimumSize=Size.Empty;FormBorderStyle=chrome;float k=DeviceDpi/96f;UpdateMinimumSize();ClientSize=size;}finally{changingGuiChrome=false;}}
+        if(FormBorderStyle!=chrome){changingGuiChrome=true;try{var size=ClientSize;MinimumSize=Size.Empty;FormBorderStyle=chrome;float k=GuiScale.Dpi(DeviceDpi)/96f;UpdateMinimumSize();ClientSize=size;}finally{changingGuiChrome=false;}}
         foreach(var p in new[]{reset,folder,pin,overlayBtn,overlayV2Btn,backToLive})p.Modern=true;footer.Modern=true;
         filter.Visible=allBuffs.Visible=false;
         foreach(var c in new Control[]{navigation,guiSummary,guiDamage,overviewButton,detailsButton,battleSearch,battleOpen,ctlPrimary,guiMinimize,guiMaximize,guiClose,pinSwitch,overlaySwitch,overlayV2Switch,ctlViewport})c.Visible=false;
@@ -111,7 +111,7 @@ sealed partial class MainForm
         Text="LiveMeter";tabs.Visible=hero.Visible=report.Visible=false;LayoutGui();Invalidate();
     }
     void LayoutGui(){
-        float s=DeviceDpi/96f;int P(float v)=>(int)Math.Round(v*s);bool wide=WideGui,onCtl=View==AppView.Ctl;
+        float s=GuiScale.Dpi(DeviceDpi)/96f;int P(float v)=>(int)Math.Round(v*s);bool wide=WideGui,onCtl=View==AppView.Ctl;
         int left=wide?258:12;
         int width=ClientSize.Width-P(left)-P(wide?36:12),right=ClientSize.Width-P(wide?36:12);
         void B(Control c,float x,float y,float ww,float hh){c.SetBounds(P(x),P(y),P(ww),P(hh));c.Visible=true;}
@@ -159,18 +159,18 @@ sealed partial class MainForm
         }
     }
     void ShowDisplayOptions(){var menu=new ContextMenuStrip{BackColor=GuiTheme.Surface,ForeColor=GuiTheme.Text,Renderer=new GuiMenuRenderer()};menu.Items.Add("Minimize window",null,(_,_)=>WindowState=FormWindowState.Minimized);menu.Items.Add("Maximize or restore",null,(_,_)=>guiMaximize.PerformGuiClick());menu.Items.Add("Close window",null,(_,_)=>Close());menu.Items.Add(new ToolStripSeparator());menu.Items.Add("Logs folder…",null,(_,_)=>PickFolder());if(viewing!=null||loadingView)menu.Items.Add("Back to live",null,(_,_)=>backToLive.InvokeClick());menu.Items.Add("Pin on top",null,(_,_)=>{TopMost=!TopMost;LayoutAll();});menu.Items.Add("Toggle Overlay",null,(_,_)=>{ToggleOverlay();LayoutAll();});menu.Items.Add("Toggle Overlay V2",null,(_,_)=>{ToggleOverlayV2();LayoutAll();});menu.Closed+=(_,_)=>menu.Dispose();menu.Show(this,new Point(Math.Max(0,ClientSize.Width-260),Math.Max(0,ClientSize.Height-50)));}
-    RectangleF GuiBrandBounds { get { float s=DeviceDpi/96f;return WideGui?new RectangleF(18*s,20*s,190*s,48*s):new RectangleF(12*s,8*s,150*s,34*s); } }
+    RectangleF GuiBrandBounds { get { float s=GuiScale.Dpi(DeviceDpi)/96f;return WideGui?new RectangleF(18*s,20*s,190*s,48*s):new RectangleF(12*s,8*s,150*s,34*s); } }
     void ShowAbout(){using var about=new AboutWindow();about.ShowDialog(this);}
     protected override bool ProcessCmdKey(ref Message msg,Keys keyData){if(keyData==Keys.F1){ShowAbout();return true;}return base.ProcessCmdKey(ref msg,keyData);}
-    protected override void OnMouseClick(MouseEventArgs e){base.OnMouseClick(e);if(e.Button==MouseButtons.Left&&GuiBrandBounds.Contains(e.Location)){ShowAbout();return;}if(View==AppView.Report||WideGui||e.Button!=MouseButtons.Left)return;float s=DeviceDpi/96f;if(e.Y<42*s&&e.X>ClientSize.Width-170*s){ShowDisplayOptions();return;}if(e.Y>380*s){if(e.X>430*s)PickFolder();else if(e.X>300*s)ShowDisplayOptions();}}
+    protected override void OnMouseClick(MouseEventArgs e){base.OnMouseClick(e);if(e.Button==MouseButtons.Left&&GuiBrandBounds.Contains(e.Location)){ShowAbout();return;}if(View==AppView.Report||WideGui||e.Button!=MouseButtons.Left)return;float s=GuiScale.Dpi(DeviceDpi)/96f;if(e.Y<42*s&&e.X>ClientSize.Width-170*s){ShowDisplayOptions();return;}if(e.Y>380*s){if(e.X>430*s)PickFolder();else if(e.X>300*s)ShowDisplayOptions();}}
     [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool ReleaseCapture();
-    protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(e.Button==MouseButtons.Left&&!GuiBrandBounds.Contains(e.Location)&&e.Y<48*DeviceDpi/96f&&(WideGui||e.X<ClientSize.Width-170*DeviceDpi/96f)){ReleaseCapture();SendMessage(Handle,0xA1,(IntPtr)2,IntPtr.Zero);}}
-    protected override void WndProc(ref Message m){base.WndProc(ref m);if(!guiReady||m.Msg!=0x84||WindowState!=FormWindowState.Normal)return;long v=(long)m.LParam;var p=PointToClient(new Point((short)v,(short)(v>>16)));int edge=(int)(6*DeviceDpi/96f);bool l=p.X<edge,r=p.X>=ClientSize.Width-edge,t=p.Y<edge,b=p.Y>=ClientSize.Height-edge;if(l||r||t||b)m.Result=(IntPtr)(t?(l?13:r?14:12):b?(l?16:r?17:15):l?10:11);}
+    protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(e.Button==MouseButtons.Left&&!GuiBrandBounds.Contains(e.Location)&&e.Y<48*GuiScale.Dpi(DeviceDpi)/96f&&(WideGui||e.X<ClientSize.Width-170*GuiScale.Dpi(DeviceDpi)/96f)){ReleaseCapture();SendMessage(Handle,0xA1,(IntPtr)2,IntPtr.Zero);}}
+    protected override void WndProc(ref Message m){base.WndProc(ref m);if(!guiReady||m.Msg!=0x84||WindowState!=FormWindowState.Normal)return;long v=(long)m.LParam;var p=PointToClient(new Point((short)v,(short)(v>>16)));int edge=(int)(6*GuiScale.Dpi(DeviceDpi)/96f);bool l=p.X<edge,r=p.X>=ClientSize.Width-edge,t=p.Y<edge,b=p.Y>=ClientSize.Height-edge;if(l||r||t||b)m.Result=(IntPtr)(t?(l?13:r?14:12):b?(l?16:r?17:15):l?10:11);}
     void PaintGuiBackground(Graphics g){
-        GuiRaster.ClearSurface(g,GuiTheme.Bg);float s=DeviceDpi/96f,w=ClientSize.Width/s,h=ClientSize.Height/s;bool wide=WideGui;float left=wide?258:14,cw=w-left-(wide?36:14);
+        GuiRaster.ClearSurface(g,GuiTheme.Bg);float s=GuiScale.Dpi(DeviceDpi)/96f,w=ClientSize.Width/s,h=ClientSize.Height/s;bool wide=WideGui;float left=wide?258:14,cw=w-left-(wide?36:14);
         RectangleF R(float x,float y,float ww,float hh)=>new(x*s,y*s,ww*s,hh*s);
-        void T(float x,float y,float ww,float hh,string text,float px,Color color,bool bold=false,bool center=false)=>GuiTheme.Label(g,text,px,color,R(x,y,ww,hh),DeviceDpi,bold,center);
-        void P(float x,float y,string text,float px,Color color,bool bold=false)=>GuiTheme.PointText(g,text,px,color,new(x*s,y*s),DeviceDpi,bold);
+        void T(float x,float y,float ww,float hh,string text,float px,Color color,bool bold=false,bool center=false)=>GuiTheme.Label(g,text,px,color,R(x,y,ww,hh),GuiScale.Dpi(DeviceDpi),bold,center);
+        void P(float x,float y,string text,float px,Color color,bool bold=false)=>GuiTheme.PointText(g,text,px,color,new(x*s,y*s),GuiScale.Dpi(DeviceDpi),bold);
         g.SmoothingMode=SmoothingMode.AntiAlias;using var edge=new Pen(GuiTheme.Border,s);
         if(wide){GuiTheme.Fill(g,R(0,0,224,h),0,GuiTheme.Sidebar);GuiLines.Draw(g,new[]{(224d,0d),(224d,(double)h)},GuiTheme.Hairline);
             GuiBrand.Draw(g,R(24,26,34,34));P(70,28,"KaysanMeter",20,GuiTheme.Text,true);P(25,90,"COMBAT WORKSPACE",10,GuiTheme.Dim,true);
@@ -179,17 +179,17 @@ sealed partial class MainForm
             P(25,h-76,$"LiveMeter v{AppUpdate.Current.ToString(3)}",11,GuiTheme.Dim);
             P(258,24,"WORKSPACE  /  "+(View==AppView.Ctl?"CONTROLS":GuiNavigation.Names[Array.IndexOf(NavigationViews,View)].ToUpperInvariant()),11,GuiTheme.Dim,true);
             if(viewing!=null){GuiTheme.Card(g,R(w-298,66,78,28),GuiTheme.Chip,14*s,false);T(w-298,66,78,28,"HISTORY",12,GuiTheme.Accent,true,true);}
-        }else{GuiTheme.PointText(g,"LiveMeter",View==AppView.Damage?21:20,GuiTheme.Text,new((View==AppView.Damage?16:14)*s,(View==AppView.Damage?13:9)*s),DeviceDpi,true);}
+        }else{GuiTheme.PointText(g,"LiveMeter",View==AppView.Damage?21:20,GuiTheme.Text,new((View==AppView.Damage?16:14)*s,(View==AppView.Damage?13:9)*s),GuiScale.Dpi(DeviceDpi),true);}
 
         string title=guiModalOpen?"Connect HoYoLAB":View switch{AppView.Damage=>guiDamage.Empty?"Ready when you are":showDamageDetails?"Damage / detailed metrics":"Damage overview",AppView.Buffs=>"Buff uptime",AppView.Clone=>"Clone Live Inv",AppView.Battles=>"Battle library",AppView.Ctl=>ctl.GuiTitle,_=>"Report"};
         string desc=guiModalOpen?"Import your discs into the workshop.":View switch{AppView.Damage=>guiDamage.Empty?"Connect your log folder and start a battle.":showDamageDetails?"All existing character metrics, in one readable table.":"Follow the team. Understand every contribution.",AppView.Buffs=>"See what stayed active—and what dropped.",AppView.Clone=>"Convert a live-account ZOD export into a server inventory save.",AppView.Battles=>"Pick an attempt and revisit the full story.",AppView.Report=>currentReport?.Unsettled==true?"Unsettled capture. Score, loadout and settlement details are unavailable.":"Original battle details, charts and statistics.",_=>"Manage the selected player from one workspace."};
-        if(wide){P(left,53,title,30,GuiTheme.Text,true);P(left,96,desc,14,GuiTheme.Dim);}else if(View!=AppView.Damage)GuiTheme.PointText(g,title,20,GuiTheme.Text,new(left*s,85*s),DeviceDpi,true);
+        if(wide){P(left,53,title,30,GuiTheme.Text,true);P(left,96,desc,14,GuiTheme.Dim);}else if(View!=AppView.Damage)GuiTheme.PointText(g,title,20,GuiTheme.Text,new(left*s,85*s),GuiScale.Dpi(DeviceDpi),true);
         if(View==AppView.Buffs&&wide){T(left,285,450,18,"FILTER",12,GuiTheme.Dim);P(left+20,734,"Read uptime at a glance",19,GuiTheme.Text,true);P(left+20,772,"Detailed holder and system-buff data stays one filter away.",14,GuiTheme.Dim);}
         if(View==AppView.Damage&&showDamageDetails&&wide){P(left,290,"Character details",20,GuiTheme.Text,true);P(left+20,750,"A compact detail view preserves crit, hit, daze and anomaly values.",14,GuiTheme.Dim);}
         if(View==AppView.Battles)T(left,146,440,18,"FIND A BATTLE",12,GuiTheme.Dim);
-        if(!wide&&View==AppView.Ctl&&ctl.GuiSingleDisc)GuiRaster.Label(g,"Scroll for substats ↓",11,GuiTheme.Dim,R(338,85,w-352,27),DeviceDpi,false,false,true);
+        if(!wide&&View==AppView.Ctl&&ctl.GuiSingleDisc)GuiRaster.Label(g,"Scroll for substats ↓",11,GuiTheme.Dim,R(338,85,w-352,27),GuiScale.Dpi(DeviceDpi),false,false,true);
         if(!wide&&View==AppView.Ctl&&ctl.GuiTitle=="Disc workshop")GuiTheme.Fill(g,R(0,h-56,w,56),0,GuiTheme.Sidebar);
-        if(!wide&&View==AppView.Battles)GuiTheme.PointText(g,"Horizontal scroll reveals enemy, score and team DPS →",11,GuiTheme.Dim,new(14*s,349*s),DeviceDpi);
-        if(!wide&&View==AppView.Damage){GuiTheme.PointText(g,$"{guiDamage.Duration:0}s  ·  Connected",12,GuiTheme.Good,new(14*s,389*s),DeviceDpi);GuiTheme.PointText(g,"Display options  ·  Logs folder",12,GuiTheme.Dim,new(319*s,389*s),DeviceDpi);}
+        if(!wide&&View==AppView.Battles)GuiTheme.PointText(g,"Horizontal scroll reveals enemy, score and team DPS →",11,GuiTheme.Dim,new(14*s,349*s),GuiScale.Dpi(DeviceDpi));
+        if(!wide&&View==AppView.Damage){GuiTheme.PointText(g,$"{guiDamage.Duration:0}s  ·  Connected",12,GuiTheme.Good,new(14*s,389*s),GuiScale.Dpi(DeviceDpi));GuiTheme.PointText(g,"Display options  ·  Logs folder",12,GuiTheme.Dim,new(319*s,389*s),GuiScale.Dpi(DeviceDpi));}
     }
 }

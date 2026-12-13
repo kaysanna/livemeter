@@ -88,12 +88,12 @@ sealed partial class CtlTab
             B(hadalTable,258,288,561,bodyBottom-288);hadalTable.GuiColumns=new[]{350,175};hadalTable.GuiExpandColumns=true;hadalTable.GuiSelection=true;hadalTable.GuiRowHeight=74;Card(843,288,561,bodyBottom-288);Field(zoneBox,871,415,505,"ZONE ID");B(setHadal,871,bodyBottom-166,270,38);hadalHint.Text="Find other zone IDs at endgame.moe ↗";hadalHint.GuiSize=13;hadalHint.GuiPointY=0;B(hadalHint,871,bodyBottom-68,505,26);break;
         }
     }
-    void PaintCompactBody(Graphics g){if(!CompactGui)return;float s=S;foreach(var r in conceptCards)GuiTheme.Card(g,new(r.X*s,(r.Y-70-guiScrollOffset)*s,r.Width*s,r.Height*s),GuiTheme.Surface,12*s);foreach(var l in conceptLabels){if(l.text=="Mindscape")GuiTheme.PointText(g,l.text,12,GuiTheme.Dim,new(l.x*s,(l.y-70-guiScrollOffset)*s),DeviceDpi);else GuiTheme.Label(g,l.text,12,GuiTheme.Dim,new(l.x*s,(l.y-70-guiScrollOffset)*s,l.w*s,18*s),DeviceDpi);}}
+    void PaintCompactBody(Graphics g){if(!CompactGui)return;float s=S;foreach(var r in conceptCards)GuiTheme.Card(g,new(r.X*s,(r.Y-70-guiScrollOffset)*s,r.Width*s,r.Height*s),GuiTheme.Surface,12*s);foreach(var l in conceptLabels){if(l.text=="Mindscape")GuiTheme.PointText(g,l.text,12,GuiTheme.Dim,new(l.x*s,(l.y-70-guiScrollOffset)*s),GuiScale.Dpi(DeviceDpi));else GuiTheme.Label(g,l.text,12,GuiTheme.Dim,new(l.x*s,(l.y-70-guiScrollOffset)*s,l.w*s,18*s),GuiScale.Dpi(DeviceDpi));}}
     void PaintConcept(Graphics g){
         float s=S;RectangleF R(float x,float y,float w,float h)=>new(x*s,y*s,w*s,h*s);
-        void T(string t,float x,float y,float w,float h,float px,Color color,bool bold=false)=>GuiTheme.Label(g,t,px,color,R(x,y,w,h),DeviceDpi,bold);
-        void P(string t,float x,float y,float px,Color color,bool bold=false)=>GuiTheme.PointText(g,t,px,color,new(x*s,y*s),DeviceDpi,bold);
-        if(CompactGui){GuiTheme.PointText(g,"·",12,GuiTheme.Dim,new(399*S,42*S),DeviceDpi);return;}
+        void T(string t,float x,float y,float w,float h,float px,Color color,bool bold=false)=>GuiTheme.Label(g,t,px,color,R(x,y,w,h),GuiScale.Dpi(DeviceDpi),bold);
+        void P(string t,float x,float y,float px,Color color,bool bold=false)=>GuiTheme.PointText(g,t,px,color,new(x*s,y*s),GuiScale.Dpi(DeviceDpi),bold);
+        if(CompactGui){GuiTheme.PointText(g,"·",12,GuiTheme.Dim,new(399*S,42*S),GuiScale.Dpi(DeviceDpi));return;}
         foreach(var r in conceptCards)GuiTheme.Card(g,R(r.X,r.Y,r.Width,r.Height),GuiTheme.Surface,12*s);
         foreach(var l in conceptLabels)if(l.text=="Select a mindscape")P(l.text,l.x,l.y,14,GuiTheme.Dim);else T(l.text,l.x,l.y,l.w,18,12,GuiTheme.Dim);
         switch(page){case 1:P("Give a W-Engine",613,169,24,GuiTheme.Text,true);P("Modification level follows the selected weapon level.",613,443,13,GuiTheme.Dim);break;

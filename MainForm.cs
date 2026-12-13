@@ -90,7 +90,10 @@ sealed partial class MainForm : Form, IBackdrop
         Text = "Live damage meter"; BackColor = Theme.Bg; ForeColor = Theme.Text; Font = Theme.Font(9.5f);
         AutoScaleMode = AutoScaleMode.None; DoubleBuffered = true; // sizes are scaled by hand, per monitor
         ClientSize = new Size(1440, 1000); UpdateMinimumSize();
-        Load += (_, _) => { if (customSize) return; float k = DeviceDpi / 96f; ClientSize = new Size((int)(1440 * k), (int)(1000 * k)); UpdateMinimumSize(); };
+        Load += (_, _) => { UpdateGuiFit(); MinimumSize = Size.Empty; UpdateMinimumSize(); if (customSize) return; float k = GuiScale.Dpi(DeviceDpi) / 96f; var wa = Screen.FromControl(this).WorkingArea; ClientSize = new Size(Math.Min((int)(1440 * k), wa.Width), Math.Min((int)(1000 * k), wa.Height)); UpdateMinimumSize(); };
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        FormClosed += (_, _) => Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        ResizeEnd += (_, _) => ApplyGuiFit(); // dragged to a monitor of another size
 
         damage = new Table(new Col("CHARACTER", 0, true), new Col("DAMAGE", 96, priority: 6), new Col("SHARE", 64, priority: 5),
             new Col("DPS", 84, priority: 9, emphasis: true), new Col("DPS 10 S", 84, priority: 8), new Col("CRIT", 62, priority: 4),
@@ -153,6 +156,7 @@ sealed partial class MainForm : Form, IBackdrop
         if(Arg("--damage-details")>=0)showDamageDetails=true;
         if(Arg("--empty")>=0){logsRoot="";feedPath="";engine.Reset();}
         int t = Arg("--tab"); if (t >= 0 && t + 1 < args.Length && int.TryParse(args[t + 1], out var tab)) tabs.Selected = Math.Clamp(tab, 0, 5);
+        int gf = Arg("--gui-fit"); if (gf >= 0 && gf + 1 < args.Length) GuiScale.Override = float.Parse(args[gf + 1], System.Globalization.CultureInfo.InvariantCulture);
         int sz = Arg("--size"); if (sz >= 0 && sz + 1 < args.Length) { customSize = true; var p = args[sz + 1].Split('x'); ClientSize = new Size(int.Parse(p[0]), int.Parse(p[1])); }
         int op = Arg("--open"); if (op >= 0 && op + 1 < args.Length && int.TryParse(args[op + 1], out var which)) autoOpen = which;
         int cs = Arg("--ctl"); if (cs >= 0 && cs + 1 < args.Length) { var pp = args[cs + 1].Split(','); tabs.Selected = (int)AppView.Ctl; Shown += (_, _) => { ctl.ShowPage(int.Parse(pp[0])); if (pp.Length > 1) ctl.DevMode(int.Parse(pp[1])); }; }
@@ -200,13 +204,31 @@ sealed partial class MainForm : Form, IBackdrop
 
     protected override void OnDpiChanged(DpiChangedEventArgs e)
     {
-        var oldSize = Size;
+        var oldSize = Size; float oldFit = GuiScale.Fit;
         base.OnDpiChanged(e);
-        float k = DeviceDpi / 96f; UpdateMinimumSize();
-        // Windows Forms keeps the same pixel size when sizes are scaled by hand, so scale it by the DPI ratio here
-        double ratio = (double)e.DeviceDpiNew / e.DeviceDpiOld;
+        UpdateGuiFit(Screen.FromRectangle(e.SuggestedRectangle).WorkingArea); UpdateMinimumSize();
+        // Windows Forms keeps the same pixel size when sizes are scaled by hand, so scale it by the DPI (and fit) ratio here
+        double ratio = (double)e.DeviceDpiNew / e.DeviceDpiOld * GuiScale.Fit / oldFit;
         Bounds = new Rectangle(e.SuggestedRectangle.Location, new Size((int)(oldSize.Width * ratio), (int)(oldSize.Height * ratio)));
         Rebuild(); LayoutAll(); Invalidate(true);
+    }
+
+    bool UpdateGuiFit(Rectangle? area = null) => GuiScale.Update(DeviceDpi, area ?? Screen.FromControl(this).WorkingArea, GuiMinimumClient);
+    void OnDisplaySettingsChanged(object sender, EventArgs e) { if (IsHandleCreated && !IsDisposed) BeginInvoke(new Action(ApplyGuiFit)); }
+    /// <summary>The screen this window is on changed size: shrink or grow the whole app to match.</summary>
+    void ApplyGuiFit()
+    {
+        float oldFit = GuiScale.Fit;
+        if (!UpdateGuiFit()) return;
+        var wa = Screen.FromControl(this).WorkingArea; double ratio = GuiScale.Fit / oldFit;
+        MinimumSize = Size.Empty;
+        if (WindowState == FormWindowState.Normal)
+        {
+            var size = new Size(Math.Min(wa.Width, (int)(Width * ratio)), Math.Min(wa.Height, (int)(Height * ratio)));
+            Bounds = new Rectangle(Math.Clamp(Left, wa.Left, Math.Max(wa.Left, wa.Right - size.Width)), Math.Clamp(Top, wa.Top, Math.Max(wa.Top, wa.Bottom - size.Height)), size.Width, size.Height);
+        }
+        else MaximizedBounds = wa;
+        UpdateMinimumSize(); Rebuild(); LayoutAll(); foreach (Control c in Controls) c.PerformLayout(); Invalidate(true);
     }
 
     readonly OverlayPreferences overlayPreferences=OverlayPreferences.Load();
@@ -246,7 +268,7 @@ sealed partial class MainForm : Form, IBackdrop
 
     void LayoutReport()
     {
-        float s = DeviceDpi / 96f; int pad = (int)(20 * s), w = ClientSize.Width - pad * 2, y = pad;
+        float s = GuiScale.Dpi(DeviceDpi) / 96f; int pad = (int)(20 * s), w = ClientSize.Width - pad * 2, y = pad;
         bool onCtl = View == AppView.Ctl; // the CTL tab is not about a fight, so it gets the room the headline would take
         hero.Visible = !onCtl;
         if (!onCtl) { hero.SetBounds(pad, y, w, (int)(104 * s)); y += hero.Height + (int)(14 * s); }
@@ -255,7 +277,7 @@ sealed partial class MainForm : Form, IBackdrop
         var buttons = viewing != null || loadingView ? new[] { overlayV2Btn, overlayBtn, pin, folder, reset, backToLive } : new[] { overlayV2Btn, overlayBtn, pin, folder, reset };
         foreach (var b in buttons) { var sz = b.GetPreferredSize(Size.Empty); x -= sz.Width; b.SetBounds(x, top, sz.Width, h); x -= (int)(8 * s); }
         // keep the toolbar buttons clear of the tabs on a narrow window
-        int legacyTabsWidth=(int)(new[]{"Damage","Buff uptime","Skills","Damage taken","Battles","Report","CTL"}.Sum(t=>TextRenderer.MeasureText(t,Theme.Font(10,FontStyle.Regular,DeviceDpi),new Size(int.MaxValue,1000),TextFormatFlags.NoPadding).Width+32*s)+8*s);
+        int legacyTabsWidth=(int)(new[]{"Damage","Buff uptime","Skills","Damage taken","Battles","Report","CTL"}.Sum(t=>TextRenderer.MeasureText(t,Theme.Font(10,FontStyle.Regular,GuiScale.Dpi(DeviceDpi)),new Size(int.MaxValue,1000),TextFormatFlags.NoPadding).Width+32*s)+8*s);
         bool room = x > pad+legacyTabsWidth;
         overlayV2Btn.Visible = overlayBtn.Visible = pin.Visible = folder.Visible = reset.Visible = true;
         backToLive.Visible = viewing != null || loadingView;
@@ -296,7 +318,7 @@ sealed partial class MainForm : Form, IBackdrop
 
     void PaintFooter(Graphics g)
     {
-        {float s=DeviceDpi/96f;using var pen=new Pen(GuiTheme.Border,s);GuiLines.Draw(g,new[]{(0d,0d),((double)footer.Width/s,0d)},GuiTheme.Border);GuiTheme.PointText(g,"●  "+(feedPath.Length>0?"Connected":"Waiting for logs")+"    ·    "+footerText,11,GuiTheme.Dim,new(0,16*s),DeviceDpi);GuiTheme.PointText(g,updateReady?(updateStatus==BackgroundUpdate.ReadyText?"Update downloaded":"Installer failed"):updateStatus.Length>0?updateStatus:viewing!=null?"Historical attempt":feedPath.Length>0?"":"Choose a log folder",11,GuiTheme.Dim,new(Math.Max(0,footer.Width-340*s),16*s),DeviceDpi);return;}
+        {float s=GuiScale.Dpi(DeviceDpi)/96f;using var pen=new Pen(GuiTheme.Border,s);GuiLines.Draw(g,new[]{(0d,0d),((double)footer.Width/s,0d)},GuiTheme.Border);GuiTheme.PointText(g,"●  "+(feedPath.Length>0?"Connected":"Waiting for logs")+"    ·    "+footerText,11,GuiTheme.Dim,new(0,16*s),GuiScale.Dpi(DeviceDpi));GuiTheme.PointText(g,updateReady?(updateStatus==BackgroundUpdate.ReadyText?"Update downloaded":"Installer failed"):updateStatus.Length>0?updateStatus:viewing!=null?"Historical attempt":feedPath.Length>0?"":"Choose a log folder",11,GuiTheme.Dim,new(Math.Max(0,footer.Width-340*s),16*s),GuiScale.Dpi(DeviceDpi));return;}
 
     }
 

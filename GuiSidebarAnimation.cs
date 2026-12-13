@@ -52,7 +52,7 @@ sealed class GuiSidebarAnimation : PictureBox
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
-        if (toggle != null) { int height = Math.Min(Height, (int)Math.Round(24 * DeviceDpi / 96f)); toggle.SetBounds(0, Height - height, Width, height); }
+        if (toggle != null) { int height = Math.Min(Height, (int)Math.Round(24 * GuiScale.Dpi(DeviceDpi) / 96f)); toggle.SetBounds(0, Height - height, Width, height); }
     }
     protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); if (!dismissedUntilLeave) toggle.Visible = true; }
     protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); HideToggleOutside(); }
