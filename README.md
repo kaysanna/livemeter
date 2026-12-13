@@ -6,6 +6,10 @@ A live damage meter for the **Zenless Zone Zero CNBetaWin3.4.2, CNBetaWin3.4.3, 
 
 It is a Windows desktop app. It only **reads** the logger's `Combat Logs` folder and never writes to it.
 
+## Small screens
+
+LiveMeter 1.2.8 shrinks the whole window to fit screens that are smaller than its 1440×980 layout at their Windows scaling (for example a 1080p laptop at 125%), so nothing runs off the screen. It fits again after moving to another monitor or changing the display.
+
 ## 3.5.2 report scores
 
 LiveMeter 1.2.7 reads the CNBetaWin3.5.2 settlement score in both Report and the battle list, using the version recorded by the logger. Earlier report layouts remain supported. This update covers settled scores; live result decoding remains gated to its supported client layouts.
