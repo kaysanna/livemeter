@@ -6,6 +6,12 @@ A live damage meter for the **Zenless Zone Zero CNBetaWin3.4.2, CNBetaWin3.4.3, 
 
 It is a Windows desktop app. It only **reads** the logger's `Combat Logs` folder and never writes to it.
 
+## Team loadouts
+
+LiveMeter 1.2.9 adds **Loadout**. Select the server folder and player UID, then drop a loadout JSON file or choose it from disk. The app checks the player's inventory without changing it. Select an agent card to see which items are **New**, come from **Inventory**, or are **Unchanged**.
+
+**Apply loadout** checks the file and target again before equipping the listed W-Engines and drive discs together. Unlisted slots, Mindscape and Potential stay as they are. Use a matching kaysanrooms server and `rmctl.exe` with loadout support. If the app reports that equipment was applied but the client needs to reconnect, reconnect to refresh it.
+
 ## Small screens
 
 LiveMeter 1.2.8 shrinks the whole window to fit screens that are smaller than its 1440×980 layout at their Windows scaling (for example a 1080p laptop at 125%), so nothing runs off the screen. It fits again after moving to another monitor or changing the display.
@@ -50,6 +56,7 @@ the native hook.
 | **Report** | The full report for a settled battle: team cards (W-Engine, drive discs, stats), damage split charts, damage in and out of stun, anomaly damage, buff uptimes with a timeline that marks when the enemy was stunned, and damage and daze by skill. Unsettled captures also open reports from their raw hit logs, with missing settlement details marked unavailable. Hover anything for the details. |
 | **Clone Live Inv** | Paste ZOD JSON or drop a JSON file to generate a server inventory save containing only your exported live-owned characters. |
 | **CTL** | Sends admin commands to the running game server through `rmctl.exe` from kaysanrooms: set an agent's mindscape (the agent also goes to level 60, promotion 6 and maximum skills, with core at 7), give W-Engines, make drive discs (one disc, or all six of a set from an agent's preset, with the substat totals shown first), and open Hadal entrances. Pick from lists with pictures or type any id. A light shows whether the server is running. Press **Server folder…** once and pick your kaysanrooms folder; it finds `rmctl.exe` and remembers it. |
+| **Loadout** | Review and equip a team from a loadout JSON file. Supports one to eight owned agents in the `avatars` array, each with a `weapon`, `drive_discs`, or both. Uses the same server folder and UID as CTL. |
 | **CTL → Potential** | Choose an owned agent and its target Potential unlock level. Only supported agents appear in the list; custom IDs are validated. Level 0 locks and disables Potential; positive levels unlock and enable it. Materials are unchanged. Requires the updated Kaysan server and `rmctl.exe`. |
 | **CTL → Unlock** | Choose an agent or type its ID, then press **Unlock agent**. New agents start at level 1 and Mindscape 0; already-owned agents keep their progress and receive no duplicate rewards. Requires the updated Kaysan server and `rmctl.exe`. |
 | **CTL → Disc → Copy Set** | Makes drive discs by copying existing ones: give it a screenshot of six disc cards (open it, paste it or drag it in) and Windows' built-in text recognition reads the set, level, main stat and substats of each card, or press **From HoYoLAB** to read an agent's equipped discs from your own account. Check or fix any disc in the editor, then make all six. For HoYoLAB you paste your `ltuid_v2` and `ltoken_v2` cookie values once (the app shows the steps); they are stored encrypted for your Windows user in `livemeter-hoyolab.dat` next to the exe, which is git-ignored, and are only sent to hoyolab.com. Needs an English text recognition language in Windows (on by default). |
@@ -165,6 +172,8 @@ misrepresented as ordinary Disorder. Vortex replaces its corresponding base proc
 Licensed under the **GNU Affero General Public License, version 3** (see [LICENSE](LICENSE)), the same licence as the logger it works with.
 
 ### Regression checks
+
+Run `dotnet run --project tests/LoadoutChecks/LoadoutChecks.csproj` to check loadout parsing, team cards, automatic inventory checks and Apply with a simulated server.
 
 Run `dotnet run --project tests/CtlAgentChecks/CtlAgentChecks.csproj` for Potential target limits, agent/UID validation, reset handling and the exact CTL command arguments.
 

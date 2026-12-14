@@ -230,6 +230,7 @@ class GlassControl : Control
 sealed class Pill : GlassControl
 {
     bool hot, down;
+    public bool ShowCommandState;
     public bool Toggle, Checked,GuiPlain;public float GuiPointY=float.NaN;public bool GuiPlainBold;public float GuiPlainSize=12;public Color GuiPlainColor=GuiTheme.Dim;
     public void InvokeClick()=>OnClick(EventArgs.Empty);
     protected override void OnKeyDown(KeyEventArgs e){base.OnKeyDown(e);if(Modern&&e.KeyCode is Keys.Enter or Keys.Space){if(Toggle)Checked=!Checked;InvokeClick();Invalidate();e.Handled=true;}}
@@ -251,7 +252,8 @@ sealed class Pill : GlassControl
             if(GuiPlain){if(float.IsNaN(GuiPointY))GuiTheme.Label(g,Text,GuiPlainSize,GuiPlainColor,ClientRectangle,GuiScale.Dpi(DeviceDpi),GuiPlainBold);else GuiTheme.PointText(g,Text,GuiPlainSize,GuiPlainColor,new(0,GuiPointY*S),GuiScale.Dpi(DeviceDpi),GuiPlainBold);return;}
             var box=new RectangleF(1,1,Width-2,Height-2);
             if(Primary||Checked)GuiGlass.Branded(g,new RectangleF(0,0,Width,Height),8*S,hot);else GuiTheme.Card(g,new RectangleF(0,0,Width,Height),hot ? GuiTheme.Hover : GuiTheme.Control,8*S,true);
-            GuiTheme.Label(g,Text,14,Primary||Checked?GuiTheme.Bg:UiText,box,GuiScale.Dpi(DeviceDpi),true,true);return;
+            if(ShowCommandState && Focused && ShowFocusCues) GuiGlass.Focus(g,box,8*S);
+            GuiTheme.Label(g,Text,14,ShowCommandState&&!Enabled?UiDim:Primary||Checked?GuiTheme.Bg:UiText,box,GuiScale.Dpi(DeviceDpi),true,true);return;
         }
         // pressed buttons shrink a touch, so the press is felt before the release
         var r = new RectangleF(1, 1, Width - 2, Height - 2); if (down) r.Inflate(-1.5f * S, -1f * S);
@@ -411,6 +413,7 @@ sealed class Table : GlassControl
     public bool BoldFirst = true;
     public int[] GuiColumns,GuiCellColumns;public string[] GuiHeaders;public bool GuiHorizontalScroll,GuiAutoHideScrollbars;float guiScrollX;bool guiDragging,guiVerticalDragging,guiSuppressClick,guiMouseInside;float guiDragAnchor;
     public int GuiRowHeight=64; public bool GuiIcons=true;
+    public bool GuiLinePairs;
     public bool GuiSelection;public bool GuiExpandColumns;public int GuiTeamColumn=-1;public int GuiWrapColumn=-1;public int GuiAgentColumn=-1;public int GuiWeaponColumn=-1;
     int RowH => (int)((Modern?GuiRowHeight:40) * S); int HeadH => (int)((Modern?44:34) * S);
 
@@ -421,6 +424,13 @@ sealed class Table : GlassControl
     public Func<object, DataObject> RowDragData;
     object dragRowTag;
     Point dragRowStart;
+    public void RevealRow(int index)
+    {
+        float h = GuiRowHeight * S, visible = Math.Max(1, Height - HeadH);
+        if (index * h < scroll) scroll = index * h;
+        else if ((index + 1) * h > scroll + visible) scroll = (index + 1) * h - visible;
+        Invalidate();
+    }
     public object TagAt(int i) => i >= 0 && i < rows.Count ? rows[i].Tag : null;
     int RowAtPoint(Point p) { int h = p.Y < HeadH ? -1 : (int)((p.Y - HeadH + scroll) / (Modern?GuiRowHeight*S:RowH)); return h >= rows.Count ? -1 : h; }
     protected override void OnMouseClick(MouseEventArgs e)
@@ -572,8 +582,11 @@ sealed class Table : GlassControl
                     GuiTheme.Label(g,row.Cells[ci],12,GuiTheme.Dim,new(x,y+39*s,Math.Max(1,w-12*s),20*s),GuiScale.Dpi(DeviceDpi));
                     g.Restore(clip);
                 }else if(ci==GuiWrapColumn){
-                    float px=13,available=Math.Max(1,w/s-22);var lines=WrapGuiCell(row.Cells[ci],available,px);
-                    while(lines.Length>3&&px>8){px--;lines=WrapGuiCell(row.Cells[ci],available,px);}
+                    float px=13,available=Math.Max(1,w/s-22);
+                    string[] Lines() => GuiLinePairs ? row.Cells[ci].Split('\n').SelectMany(part=>WrapGuiCell(part,available,px)).ToArray() : WrapGuiCell(row.Cells[ci],available,px);
+                    var lines=Lines();
+                    int lineLimit=GuiLinePairs?2:3;
+                    while(lines.Length>lineLimit&&px>8){px--;lines=Lines();}
                     float lineHeight=(px+4)*s,top=y+(rowH-lines.Length*lineHeight)/2;
                     for(int n=0;n<lines.Length;n++)GuiTheme.Label(g,lines[n],px,GuiTheme.Dim,new(x,top+n*lineHeight,Math.Max(1,w-18*s),lineHeight),GuiScale.Dpi(DeviceDpi));
                 }else GuiTheme.Label(g,row.Cells[ci],14,c==0?(GuiSelection&&row.Dot?GuiTheme.Accent:GuiTheme.Text):GuiTheme.Dim,new(x+off,y,Math.Max(1,w-18*s-off),rowH),GuiScale.Dpi(DeviceDpi),c==0&&BoldFirst);

@@ -112,7 +112,7 @@ sealed class ReportData
     static readonly int[] subOrder = { 12102, 31203, 12103, 23203, 20103, 21103, 11102, 13102 };
     public static string WeaponName(int id) => weapons.TryGetValue(id, out var n) ? n : $"W-Engine {id}";
     public static string SetName(int id) => sets.TryGetValue(id, out var n) ? n : $"Set {id}";
-    static string Prop(int key) => props.TryGetValue(key, out var n) ? n : $"Stat {key}";
+    internal static string Prop(int key) => props.TryGetValue(key, out var n) ? n : $"Stat {key}";
 
     // ---- reading the logger's columnwise tables ----
     sealed class Tbl
@@ -307,6 +307,11 @@ sealed class ReportData
                 if (slot >= 4) m.Mains.Add(Prop(plist[0].GetProperty("key").GetInt32()));
                 foreach (var p in plist.Skip(1)) { int k = p.GetProperty("key").GetInt32(); rolls[k] = rolls.GetValueOrDefault(k) + (p.TryGetProperty("add_value", out var av) ? av.GetInt32() : 0); }
             }
+        FillSubstats(m, rolls);
+    }
+
+    internal static void FillSubstats(RMember m, Dictionary<int, int> rolls)
+    {
         // the substats the character leans on: the three most rolled, shown in a fixed order
         var top = rolls.Where(k => k.Value > 2).OrderByDescending(k => k.Value).Take(3).Select(k => k.Key).OrderBy(k => Array.IndexOf(subOrder, k) is var ix && ix < 0 ? 99 : ix).ToList();
         foreach (var k in top) m.Subs.Add($"{rolls[k]} {Prop(k)}");

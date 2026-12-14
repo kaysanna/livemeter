@@ -6,7 +6,7 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>LiveMeter</AssemblyName>
-    <Version>1.2.8</Version>
+    <Version>1.2.9</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <RootNamespace>LiveMeter</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
@@ -22,6 +22,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="OverlayCustomizationChecks" />
+    <InternalsVisibleTo Include="LoadoutChecks" />
     <EmbeddedResource Include="LICENSE" LogicalName="license.app" />
     <EmbeddedResource Include="gui-native\FreeType-LICENSE.txt" LogicalName="license.freetype" />
     <EmbeddedResource Include="gui-native\Pillow-LICENSE.txt" LogicalName="license.pillow" />

@@ -249,6 +249,11 @@ sealed partial class CtlTab : GlassControl
 {
     readonly string settingsFile = Path.Combine(AppContext.BaseDirectory, "livemeter-ctl.txt");
     string rmctl = "", uid = "666", serverFolder = "";
+    internal string ControlPath => rmctl;
+    internal string PlayerUid { get => uid; set => uidBox.Box.Text = value; }
+    internal event Action TargetChanged;
+    internal bool IsServerRunning => ServerRunning();
+    internal string ChooseControlFolder() => Browse();
     int P(float v) => (int)(v * S);
 
     readonly Segment pages = new("Mindscape", "W-Engine", "Disc", "Hadal", "Potential", "Unlock");
@@ -332,7 +337,7 @@ sealed partial class CtlTab : GlassControl
         InitializeAgentAdmin();
         foreach (var c in Controls.Cast<Control>().ToList()) c.BackColor = Theme.Bg;
 
-        uidBox.Box.Text = uid; uidBox.Box.TextChanged += (_, _) => { uid = uidBox.Box.Text.Trim(); SaveSettings(); };
+        uidBox.Box.Text = uid; uidBox.Box.TextChanged += (_, _) => { uid = uidBox.Box.Text.Trim(); SaveSettings(); TargetChanged?.Invoke(); };
         pages.SelectedChanged += (_, _) => ShowPage(pages.Selected);
         browse.Click += (_, _) => Browse();
         kick.Click += (_, _) => { if (Uid(out var u)) Run("kick-player", u); };
@@ -916,13 +921,14 @@ sealed partial class CtlTab : GlassControl
         string tail = ok ? "rmctl ready" : "pick the server folder";
         status.Set(up, Modern ? (up ? (ok ? "Server ready" : "Server running") : "Server not running") : (up ? "Server running" : "Server not running") + "   ·   " + tail);
     }
-    void Browse()
+    string Browse()
     {
         using var d = new FolderBrowserDialog { Description = "Pick the server folder (the one you built: kaysanrooms or kaysanroomswithparse).", UseDescriptionForTitle = true, SelectedPath = serverFolder.Length > 0 ? serverFolder : "" };
-        if (d.ShowDialog() != DialogResult.OK) return;
+        if (d.ShowDialog() != DialogResult.OK) return null;
         var f = FindRmctl(d.SelectedPath);
-        if (f == null) { Err("no rmctl.exe under " + d.SelectedPath + " - build the server first (Build.cmd) and pick that folder"); return; }
-        serverFolder = d.SelectedPath; rmctl = f; SaveSettings(); UpdateStatus(); Info("server folder set: " + serverFolder);
+        if (f == null) { Err("no rmctl.exe under " + d.SelectedPath + " - build the server first (Build.cmd) and pick that folder"); return "No rmctl.exe found. Build the server or choose another folder."; }
+        serverFolder = d.SelectedPath; rmctl = f; SaveSettings(); TargetChanged?.Invoke(); UpdateStatus(); Info("server folder set: " + serverFolder);
+        return null;
     }
 
     public void RunDev(params string[] args) => Run(args);

@@ -20,7 +20,7 @@ static class GuiTheme
     public static void Fill(Graphics g,RectangleF r,float radius,Color color)=>Card(g,r,color,radius,false);
     public static void Apply(Control root)
     {
-        if(root is ReportView || root is Hero)return;
+        if(root is ReportCardSurface || root is Hero)return;
         if(root is GlassControl gc)gc.Modern=true;
         if(root is Field f){f.Box.BackColor=Field;f.Box.ForeColor=Text;}
         foreach(Control child in root.Controls)Apply(child);
@@ -35,7 +35,7 @@ static class GuiTheme
 
 sealed class GuiNavigation : Control
 {
-    public static readonly string[] Names={"Damage","Buff uptime","Battles","Report","Clone Live Inv","CTL"};
+    public static readonly string[] Names={"Damage","Buff uptime","Battles","Report","Clone Live Inv","CTL","Loadout"};
     int selected;
     public bool Vertical=true;
     public event Action<int> Changed;
@@ -48,13 +48,13 @@ sealed class GuiNavigation : Control
             new Rectangle((int)(i*91*s),0,(int)(84*s),Height);
     }
     protected override bool IsInputKey(Keys k)=>((k&Keys.KeyCode) is Keys.Up or Keys.Down or Keys.Left or Keys.Right)||base.IsInputKey(k);
-    protected override void OnKeyDown(KeyEventArgs e){base.OnKeyDown(e);if(e.KeyCode is Keys.Up or Keys.Left or Keys.Down or Keys.Right){Changed?.Invoke(Math.Clamp(selected+(e.KeyCode is Keys.Down or Keys.Right?1:-1),0,5));e.Handled=true;}}
-    protected override void OnMouseDown(MouseEventArgs e){Focus();base.OnMouseDown(e);if(e.Button!=MouseButtons.Left)return;for(int i=0;i<6;i++)if(Item(i).Contains(e.Location))Changed?.Invoke(i);}
+    protected override void OnKeyDown(KeyEventArgs e){base.OnKeyDown(e);if(e.KeyCode is Keys.Up or Keys.Left or Keys.Down or Keys.Right){Changed?.Invoke(Math.Clamp(selected+(e.KeyCode is Keys.Down or Keys.Right?1:-1),0,Names.Length-1));e.Handled=true;}}
+    protected override void OnMouseDown(MouseEventArgs e){Focus();base.OnMouseDown(e);if(e.Button!=MouseButtons.Left)return;for(int i=0;i<Names.Length;i++)if(Item(i).Contains(e.Location))Changed?.Invoke(i);}
     protected override void OnPaint(PaintEventArgs e)=>GuiRaster.WithSurface(e.Graphics,this,Vertical?GuiTheme.Sidebar:GuiTheme.Bg,PaintNavigation);
     void PaintNavigation(Graphics g)
     {
         GuiRaster.ClearSurface(g,Vertical?GuiTheme.Sidebar:GuiTheme.Bg);g.SmoothingMode=SmoothingMode.AntiAlias;float s=GuiScale.Dpi(DeviceDpi)/96f;
-        for(int i=0;i<6;i++){
+        for(int i=0;i<Names.Length;i++){
             var r=Vertical?new RectangleF(13*s,i*49*s,Width-26*s,43*s):new RectangleF(i*91*s,0,84*s,Height);if(!Vertical&&i!=selected)GuiTheme.Card(g,r,GuiTheme.Sidebar,6*s,false);if(i==selected)GuiTheme.Card(g,r,GuiTheme.Selected,(Vertical?9:6)*s,false);
             var color=i==selected?GuiTheme.Accent:GuiTheme.Dim;
             if(Vertical){if(i==selected)GuiTheme.Fill(g,new RectangleF(r.X,r.Y+r.Height/2-10*s,3*s,20*s),1*s,GuiTheme.Accent);

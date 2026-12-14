@@ -2,12 +2,60 @@ using System.Drawing.Drawing2D;
 
 namespace LiveMeter;
 
+// Report and imported equipment use the same card geometry and text. Battle metrics stay in ReportView.
+abstract class ReportCardSurface : GlassControl
+{
+    protected Font Hd => F(10f, FontStyle.Bold); protected Font Body => F(9.5f); protected Font Bold => F(9.5f, FontStyle.Bold); protected Font Small => F(8.5f);
+
+    void CardText(Graphics g, string text, Font font, Color color, float x, float y, float w, float h, bool right = false) =>
+        Theme.Draw(g, text, font, color, new Rectangle((int)x, (int)y, (int)Math.Max(1, w), (int)h), right);
+
+    protected void DrawCardBox(Graphics g, RectangleF r)
+    {
+        Theme.Fill(g, r, 12 * S, GuiGlass.ReportCard);
+        Theme.Glass(g, r, 12 * S, fill: 0, lift: 0);
+    }
+
+    protected (float tx, float tw) DrawAgentHeader(Graphics g, RMember m, string role, Color color, float x, float cy, float cw)
+    {
+        using (var b = new SolidBrush(Theme.A(color, 200))) g.FillRectangle(b, x + 1, cy + 14 * S, 3 * S, 40 * S);
+        // the agent's portrait fills the header's left edge; the name, role and damage line move over to make room for it
+        var portrait = m.Bangboo ? null : Portraits.For(m.Name);
+        float tx = x + 16 * S + (portrait != null ? 68 * S : 0), tw = cw - 32 * S - (portrait != null ? 68 * S : 0);
+        if (portrait != null)
+        {
+            var box = new RectangleF(x + 16 * S, cy + 12 * S, 60 * S, 60 * S); var st = g.Save();
+            using (var clip = Theme.Round(box, 14 * S)) g.SetClip(clip, System.Drawing.Drawing2D.CombineMode.Intersect);
+            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.DrawImage(portrait, box); g.Restore(st);
+            using var rim = new Pen(Theme.A(color, 150), 1.5f); using var rp = Theme.Round(box, 14 * S); g.DrawPath(rim, rp);
+        }
+        CardText(g, m.Name, Hd, Theme.Text, tx, cy + 12 * S, tw - 58 * S, 22 * S);
+        if (!m.Bangboo && m.Mindscape >= 0 && m.AvatarId != 0) CardText(g, "M" + m.Mindscape, Bold, Theme.Accent, x + cw - 56 * S, cy + 12 * S, 40 * S, 22 * S, true);
+        if (role.Length > 0) CardText(g, role, Small, color, tx, cy + 34 * S, tw, 18 * S);
+        return (tx, tw);
+    }
+
+    protected virtual string WeaponName(int id) => ReportData.WeaponName(id);
+    protected virtual string SetName(int id) => ReportData.SetName(id);
+    protected string SetSummary(RMember m) => string.Join("   ", m.DiscSets.GroupBy(s => s)
+        .OrderByDescending(s => s.Count()).Select(s => $"{SetName(s.Key)} {(s.Count() >= 4 ? "4pc" : s.Count() >= 2 ? "2pc" : "1pc")}"));
+
+    protected void DrawBuild(Graphics g, RMember m, float x, float ly, float cw)
+    {
+        if (m.WeaponId != 0) CardText(g, $"{WeaponName(m.WeaponId)} R{m.WeaponRefine}", Bold, Theme.Text, x + 16 * S, ly, cw - 32 * S, 20 * S);
+        var sets = SetSummary(m);
+        CardText(g, sets, Body, Theme.Dim, x + 16 * S, ly + 22 * S, cw - 32 * S, 20 * S);
+        CardText(g, "Main stats: " + string.Join(" / ", m.Mains), Small, Theme.Dim, x + 16 * S, ly + 48 * S, cw - 32 * S, 18 * S);
+        CardText(g, "Substats: " + string.Join(" / ", m.Subs), Small, Theme.Dim, x + 16 * S, ly + 68 * S, cw - 32 * S, 18 * S);
+    }
+}
+
 /// <summary>
 /// The report for a settled battle: team cards, summary, charts and tables on one scrolling page. It is drawn by hand in a single pass
 /// (text through TextRenderer ignores a Graphics transform, so every y is offset by the scroll position instead). Every chart, bar and
 /// table row also registers a hover region while it is drawn, and the region under the pointer supplies the tooltip.
 /// </summary>
-sealed class ReportView : GlassControl
+sealed class ReportView : ReportCardSurface
 {
     ReportData data;
     float scroll, contentH;bool scrollDragging;float scrollAnchor;
@@ -42,7 +90,7 @@ sealed class ReportView : GlassControl
         return i >= 0 ? Theme.Pal(i) : name == data.Enemy ? C(150, 150, 160) : Theme.For(name);
     }
 
-    Font Hd => F(10f, FontStyle.Bold); Font Body => F(9.5f); Font Bold => F(9.5f, FontStyle.Bold); Font Small => F(8.5f); Font Caps => F(8f, FontStyle.Bold);
+    Font Caps => F(8f, FontStyle.Bold);
 
     // ---- pointer ----
     protected override void OnMouseWheel(MouseEventArgs e) { scroll = Math.Clamp(scroll - e.Delta * 0.6f, 0, Math.Max(0, contentH - Height)); Probe(true); Invalidate(); base.OnMouseWheel(e); }
@@ -93,7 +141,7 @@ sealed class ReportView : GlassControl
     {
         if (!Vis(y, h)) return;
         var r = new RectangleF(x, Y(y), w, h);
-        Theme.Fill(g, r, 12 * S, GuiGlass.ReportCard); Theme.Glass(g, r, 12 * S, fill: 0, lift: 0);
+        DrawCardBox(g, r);
         if (title != null) Txt(g, title, Hd, Theme.Text, x + 16 * S, y + 10 * S, w - 32 * S, 22 * S);
     }
 
@@ -166,20 +214,7 @@ sealed class ReportView : GlassControl
             var color = element != Color.Empty ? element : MemberColor(m.Name);
             CardBox(g, x, cy, cw, ch);
             if (IsHover(new RectangleF(x, cy, cw, ch))) Theme.Fill(g, new RectangleF(x, Y(cy), cw, ch), 12 * S, Theme.White(7));
-            using (var b = new SolidBrush(Theme.A(color, 200))) g.FillRectangle(b, x + 1, Y(cy) + 14 * S, 3 * S, 40 * S);
-            // the agent's portrait fills the header's left edge; the name, role and damage line move over to make room for it
-            var portrait = m.Bangboo ? null : Portraits.For(m.Name);
-            float tx = x + 16 * S + (portrait != null ? 68 * S : 0), tw = cw - 32 * S - (portrait != null ? 68 * S : 0);
-            if (portrait != null)
-            {
-                var box = new RectangleF(x + 16 * S, Y(cy) + 12 * S, 60 * S, 60 * S); var st = g.Save();
-                using (var clip = Theme.Round(box, 14 * S)) g.SetClip(clip, System.Drawing.Drawing2D.CombineMode.Intersect);
-                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.DrawImage(portrait, box); g.Restore(st);
-                using var rim = new Pen(Theme.A(color, 150), 1.5f); using var rp = Theme.Round(box, 14 * S); g.DrawPath(rim, rp);
-            }
-            Txt(g, m.Name, Hd, Theme.Text, tx, cy + 12 * S, tw - 58 * S, 22 * S);
-            if (!m.Bangboo && m.Mindscape >= 0 && m.AvatarId != 0) Txt(g, "M" + m.Mindscape, Bold, Theme.Accent, x + cw - 56 * S, cy + 12 * S, 40 * S, 22 * S, true);
-            if (role.Length > 0) Txt(g, role, Small, color, tx, cy + 34 * S, tw, 18 * S);
+            var (tx, tw) = DrawAgentHeader(g, m, role, color, x, Y(cy), cw);
             Txt(g, $"{Fmt.Pct(m.Share)} DMG   {Fmt.N(m.Damage)}   {Fmt.N(m.Dps)}/s", Body, Theme.Accent, tx, cy + (role.Length > 0 ? 52 : 36) * S, tw, 20 * S);
             var lines = new List<string> { $"{Fmt.Full(m.Damage)} damage  ({Fmt.Pct(m.Share)} of the team's)", $"{Fmt.Full(m.Dps)} DPS over the {data.Duration:0.0} s fight" };
             if (m.Bangboo) { Txt(g, "Bangboo", Body, Theme.Dim, x + 16 * S, cy + 62 * S, cw - 32 * S, 20 * S); AddHoverRegion(new RectangleF(x, cy, cw, ch), new Tip(m.Name, lines.ToArray(), color)); continue; }
@@ -196,11 +231,7 @@ sealed class ReportView : GlassControl
                 lines.Add(potential.Label);
                 ly += 22 * S;
             }
-            if (m.WeaponId != 0) Txt(g, $"{ReportData.WeaponName(m.WeaponId)} R{m.WeaponRefine}", Bold, Theme.Text, x + 16 * S, ly, cw - 32 * S, 20 * S);
-            var sets = string.Join("   ", m.DiscSets.GroupBy(s => s).OrderByDescending(s => s.Count()).Select(s => $"{ReportData.SetName(s.Key)} {(s.Count() >= 4 ? "4pc" : s.Count() >= 2 ? "2pc" : "1pc")}"));
-            Txt(g, sets, Body, Theme.Dim, x + 16 * S, ly + 22 * S, cw - 32 * S, 20 * S);
-            Txt(g, "Main stats: " + string.Join(" / ", m.Mains), Small, Theme.Dim, x + 16 * S, ly + 48 * S, cw - 32 * S, 18 * S);
-            Txt(g, "Substats: " + string.Join(" / ", m.Subs), Small, Theme.Dim, x + 16 * S, ly + 68 * S, cw - 32 * S, 18 * S);
+            DrawBuild(g, m, x, Y(ly), cw);
             lines.Insert(0, $"{(role.Length > 0 ? role + "  -  " : "")}Mindscape {m.Mindscape}");
             lines.Add($"W-Engine: {ReportData.WeaponName(m.WeaponId)}, refinement {m.WeaponRefine}");
             lines.Add("Main stats (slots 4-6): " + string.Join(", ", m.Mains));

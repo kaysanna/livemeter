@@ -21,7 +21,7 @@ sealed partial class MainForm : Form, IBackdrop
     Tail earlyEvents, earlyClock, earlyConfig, earlyState, earlyLiveInput;
     string earlyCapturePath = "";
     readonly Hero hero = new();
-    readonly Segment tabs = new("Damage", "Buff uptime", "Clone Live Inv", "Battles", "Report", "CTL");
+    readonly Segment tabs = new("Damage", "Buff uptime", "Clone Live Inv", "Battles", "Report", "CTL", "Loadout");
     readonly Pill reset = new("Reset"), folder = new("Logs folder…"), pin = new("Pin on top"), overlayBtn = new("Buff Overlay"), overlayV2Btn = new("Overlay V2"), backToLive = new("Back to live");
     readonly Field filter = new("Filter by buff or character");
     readonly Pill allBuffs = new("All holders and system buffs") { Toggle = true };
@@ -155,7 +155,7 @@ sealed partial class MainForm : Form, IBackdrop
         int Arg(string name) => Array.IndexOf(args, name);
         if(Arg("--damage-details")>=0)showDamageDetails=true;
         if(Arg("--empty")>=0){logsRoot="";feedPath="";engine.Reset();}
-        int t = Arg("--tab"); if (t >= 0 && t + 1 < args.Length && int.TryParse(args[t + 1], out var tab)) tabs.Selected = Math.Clamp(tab, 0, 5);
+        int t = Arg("--tab"); if (t >= 0 && t + 1 < args.Length && int.TryParse(args[t + 1], out var tab)) tabs.Selected = Math.Clamp(tab, 0, NavigationViews.Length - 1);
         int gf = Arg("--gui-fit"); if (gf >= 0 && gf + 1 < args.Length) GuiScale.Override = float.Parse(args[gf + 1], System.Globalization.CultureInfo.InvariantCulture);
         int sz = Arg("--size"); if (sz >= 0 && sz + 1 < args.Length) { customSize = true; var p = args[sz + 1].Split('x'); ClientSize = new Size(int.Parse(p[0]), int.Parse(p[1])); }
         int op = Arg("--open"); if (op >= 0 && op + 1 < args.Length && int.TryParse(args[op + 1], out var which)) autoOpen = which;
@@ -612,7 +612,7 @@ sealed partial class MainForm : Form, IBackdrop
                 Bar = b.UptimePct / 100, Color = Theme.Accent,
             }).ToList());
         }
-        else if (View == AppView.Clone) { }
+        else if (View is AppView.Clone or AppView.Loadout) { }
         else if (View == AppView.Report) { }
         else
             battles.SetRows(battleItems.Where(b=>battleSearch.Box.Text.Trim().Length==0||(b.Team+" "+b.Enemy+" "+b.Name).Contains(battleSearch.Box.Text.Trim(),StringComparison.OrdinalIgnoreCase)).Select(b => new Row

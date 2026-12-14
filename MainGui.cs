@@ -2,8 +2,9 @@ using System.Drawing.Drawing2D;
 namespace LiveMeter;
 sealed partial class MainForm
 {
-    enum AppView { Damage, Buffs, Clone, Battles, Report, Ctl }
-    static readonly AppView[] NavigationViews={AppView.Damage,AppView.Buffs,AppView.Battles,AppView.Report,AppView.Clone,AppView.Ctl};
+    enum AppView { Damage, Buffs, Clone, Battles, Report, Ctl, Loadout }
+    static readonly AppView[] NavigationViews={AppView.Damage,AppView.Buffs,AppView.Battles,AppView.Report,AppView.Clone,AppView.Ctl,AppView.Loadout};
+    LoadoutPanel loadout;
     readonly CloneInventoryPanel cloneInventory=new();
     AppView View => (AppView)tabs.Selected;
     readonly GuiNavigation navigation=new();readonly GuiSummary guiSummary=new();readonly GuiDamage guiDamage=new();
@@ -63,6 +64,7 @@ sealed partial class MainForm
     public void SetGuiModalOpen(bool value){guiModalOpen=value;LayoutAll();Invalidate(true);}
     void InitializeGui(){
         Controls.Add(sidebarAnimation);Controls.Add(cloneInventory);
+        loadout=new LoadoutPanel(ctl);Controls.Add(loadout);
         Controls.Add(overlaySettings);GuiTheme.Apply(overlaySettings);overlaySettings.Click+=(_,_)=>ShowOverlaySettings();
         footer.Controls.Add(restartUpdate);GuiTheme.Apply(restartUpdate);restartUpdate.AccessibleName="Install downloaded update and restart LiveMeter";
         Controls.Add(checkUpdates);GuiTheme.Apply(checkUpdates);checkUpdates.AccessibleName="Check for updates";
@@ -118,9 +120,9 @@ sealed partial class MainForm
         float logicalW=ClientSize.Width/s,logicalH=ClientSize.Height/s,contentW=width/s;
         if(wide)B(checkUpdates,25,logicalH-52,174,32);
         if(wide){B(guiMinimize,logicalW-178,20,30,28);B(guiMaximize,logicalW-142,20,30,28);B(guiClose,logicalW-106,20,30,28);}else{guiMinimize.Visible=guiMaximize.Visible=guiClose.Visible=false;}
-        navigation.Vertical=wide;B(navigation,wide?0:12,wide?118:(View==AppView.Damage?54:45),wide?224:logicalW-12,wide?294:(View==AppView.Damage?33:30));
+        navigation.Vertical=wide;B(navigation,wide?0:12,wide?118:(View==AppView.Damage?54:45),wide?224:logicalW-12,wide?49*NavigationViews.Length:(View==AppView.Damage?33:30));
         sidebarAnimation.Visible=wide;
-        if(wide)B(sidebarAnimation,72,420,80,80);
+        if(wide)B(sidebarAnimation,72,457,80,46);
         folder.Text="Logs folder";folder.Visible=wide;if(wide)B(folder,logicalW-206,61,168,38);
         foreach(var c in new[]{pin,overlayBtn,overlayV2Btn})c.Visible=false;
         reset.Visible=wide;reset.Text=wide?"Reset live data":"Reset data";reset.GuiBackColor=checkUpdates.GuiBackColor=wide?GuiTheme.Sidebar:GuiTheme.Bg;if(wide)B(reset,25,735,174,38);
@@ -132,7 +134,9 @@ sealed partial class MainForm
         footer.Visible=wide;if(wide)B(footer,left,logicalH-44,contentW,44);
         restartUpdate.SetBounds(Math.Max(0,footer.Width-P(185)),P(6),P(180),P(32));restartUpdate.Visible=wide&&updateReady;
         cloneInventory.Visible=false;
+        loadout.Visible=!guiModalOpen&&View==AppView.Loadout;
         if(guiModalOpen)return;
+        if(View==AppView.Loadout){B(loadout,left,142,contentW,Math.Max(100,logicalH-196));return;}
         if(View==AppView.Clone){B(cloneInventory,left,142,contentW,Math.Max(100,logicalH-196));return;}
         if(View==AppView.Report){
             B(hero,left,142,contentW,104);
@@ -181,8 +185,8 @@ sealed partial class MainForm
             if(viewing!=null){GuiTheme.Card(g,R(w-298,66,78,28),GuiTheme.Chip,14*s,false);T(w-298,66,78,28,"HISTORY",12,GuiTheme.Accent,true,true);}
         }else{GuiTheme.PointText(g,"LiveMeter",View==AppView.Damage?21:20,GuiTheme.Text,new((View==AppView.Damage?16:14)*s,(View==AppView.Damage?13:9)*s),GuiScale.Dpi(DeviceDpi),true);}
 
-        string title=guiModalOpen?"Connect HoYoLAB":View switch{AppView.Damage=>guiDamage.Empty?"Ready when you are":showDamageDetails?"Damage / detailed metrics":"Damage overview",AppView.Buffs=>"Buff uptime",AppView.Clone=>"Clone Live Inv",AppView.Battles=>"Battle library",AppView.Ctl=>ctl.GuiTitle,_=>"Report"};
-        string desc=guiModalOpen?"Import your discs into the workshop.":View switch{AppView.Damage=>guiDamage.Empty?"Connect your log folder and start a battle.":showDamageDetails?"All existing character metrics, in one readable table.":"Follow the team. Understand every contribution.",AppView.Buffs=>"See what stayed active—and what dropped.",AppView.Clone=>"Convert a live-account ZOD export into a server inventory save.",AppView.Battles=>"Pick an attempt and revisit the full story.",AppView.Report=>currentReport?.Unsettled==true?"Unsettled capture. Score, loadout and settlement details are unavailable.":"Original battle details, charts and statistics.",_=>"Manage the selected player from one workspace."};
+        string title=guiModalOpen?"Connect HoYoLAB":View switch{AppView.Damage=>guiDamage.Empty?"Ready when you are":showDamageDetails?"Damage / detailed metrics":"Damage overview",AppView.Buffs=>"Buff uptime",AppView.Loadout=>"Loadout",AppView.Clone=>"Clone Live Inv",AppView.Battles=>"Battle library",AppView.Ctl=>ctl.GuiTitle,_=>"Report"};
+        string desc=guiModalOpen?"Import your discs into the workshop.":View switch{AppView.Damage=>guiDamage.Empty?"Connect your log folder and start a battle.":showDamageDetails?"All existing character metrics, in one readable table.":"Follow the team. Understand every contribution.",AppView.Buffs=>"See what stayed active—and what dropped.",AppView.Loadout=>"Review a team build and equip the selected player’s agents.",AppView.Clone=>"Convert a live-account ZOD export into a server inventory save.",AppView.Battles=>"Pick an attempt and revisit the full story.",AppView.Report=>currentReport?.Unsettled==true?"Unsettled capture. Score, loadout and settlement details are unavailable.":"Original battle details, charts and statistics.",_=>"Manage the selected player from one workspace."};
         if(wide){P(left,53,title,30,GuiTheme.Text,true);P(left,96,desc,14,GuiTheme.Dim);}else if(View!=AppView.Damage)GuiTheme.PointText(g,title,20,GuiTheme.Text,new(left*s,85*s),GuiScale.Dpi(DeviceDpi),true);
         if(View==AppView.Buffs&&wide){T(left,285,450,18,"FILTER",12,GuiTheme.Dim);P(left+20,734,"Read uptime at a glance",19,GuiTheme.Text,true);P(left+20,772,"Detailed holder and system-buff data stays one filter away.",14,GuiTheme.Dim);}
         if(View==AppView.Damage&&showDamageDetails&&wide){P(left,290,"Character details",20,GuiTheme.Text,true);P(left+20,750,"A compact detail view preserves crit, hit, daze and anomaly values.",14,GuiTheme.Dim);}
