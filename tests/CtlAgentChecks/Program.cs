@@ -13,4 +13,10 @@ Check(!CtlAgentCommands.TryUnlock("0", "1571", out _, out _), "reject invalid UI
 Check(!CtlAgentCommands.TryUnlock("666", "", out _, out _), "require selection");
 Check(CtlAgentCommands.TryUnlock("666", "Norma · 1571", out args1, out _) && args1.SequenceEqual(new[] { "unlock-avatar", "666", "1571" }), "unlock command");
 Check(CtlAgentCommands.TryUnlock("666", "1571", out args1, out _) && args1[2] == "1571", "typed ID");
-Console.WriteLine("11/11 CTL command validation checks passed");
+var loadoutFile = Path.GetTempFileName();
+Check(CtlAgentCommands.TryLoadout("666", false, loadoutFile, out args1, out _) && args1.SequenceEqual(new[] { "loadout", "preview", "666", Path.GetFullPath(loadoutFile) }), "loadout preview command");
+Check(CtlAgentCommands.TryLoadout("666", true, loadoutFile, out args1, out _) && args1[1] == "apply", "loadout apply command");
+Check(!CtlAgentCommands.TryLoadout("0", false, loadoutFile, out _, out _), "loadout rejects invalid UID");
+Check(!CtlAgentCommands.TryLoadout("666", false, loadoutFile + ".missing", out _, out _), "loadout requires an existing file");
+File.Delete(loadoutFile);
+Console.WriteLine("15/15 CTL command validation checks passed");
