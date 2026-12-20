@@ -1,0 +1,76 @@
+{
+  "client": "CNBetaWin3.5.3",
+  "designRevision": "21437789",
+  "catalogCounts": {
+    "agents": 67,
+    "engines": 109,
+    "discSets": 32,
+    "potentials": 13
+  },
+  "nativeTables": {
+    "AvatarBaseTemplateTb.zon": "6cae99d391626b7564bb02aef0993fd2ba26874c433e19c1d5858f95ebd098eb",
+    "WeaponTemplateTb.zon": "435e1037dee7aa776fd3843f9f1ec9f84f729059679866ea23fa4774d8ef1e7a",
+    "EquipmentSuitTemplateTb.zon": "bad9196cd2c8c3c0f64288f87f94ba61e8c029e2d6f260f4d9c37eb56aaebae9",
+    "AvatarSpecialAwakenTemplateTb.zon": "88ab34a2d34df521b343a4d9536c4f24f6ee3b06c145c4fef7bf2099fbd25e06"
+  },
+  "engineSources": [
+    {
+      "id": 13024,
+      "name": "Perfect Audience",
+      "page": "https://zzz.gachabase.net/w-engines/13024/perfect-audience/beta/3.5.3/21437789?lang=en",
+      "page_sha256": "e1994b11d71598446bbf3fa66ee8861fe54c1a487d957611c8a00743dbff6da1",
+      "image_sha256": "67da12bdb3f68b12fb89a2b897dbdec55247c023871ead5130f0a834187b5aa9",
+      "imageSource": "https://cdn.gachabase.net/zzz/assets/c2fc131a3bfbc051e909ace06241e555.png"
+    },
+    {
+      "id": 14160,
+      "name": "Dragonfire Mirage",
+      "page": "https://zzz.gachabase.net/w-engines/14160/dragonfire-mirage/beta/3.5.3/21437789?lang=en",
+      "page_sha256": "bf6433b4cfa8ece6db2c1046b9f5d8da15f011daac4cb2d99d347fdbabd2324c",
+      "image_sha256": "1b47b61b357839cad491f821a7c26760d604c7b4b41a97d07b54f4a2b5708231",
+      "imageSource": "https://cdn.gachabase.net/zzz/assets/5913b9fa581effb7d0d1af5847ea56b2.png"
+    },
+    {
+      "id": 14165,
+      "name": "Requiem Araneae",
+      "page": "https://zzz.gachabase.net/w-engines/14165/requiem-araneae/beta/3.5.3/21437789?lang=en",
+      "page_sha256": "9580548d1e3b6a9f9df0b33b64cab9b7c122a8fe5cab9b4a5cb1f92d3f6e50e3",
+      "image_sha256": "1cddd72c7a2511c82c95aad7568154422905ebbdf4a72c518a8528164af9cd11",
+      "imageSource": "https://cdn.gachabase.net/zzz/assets/340ba6bc505bb475f5cdf094aa209a3e.png"
+    },
+    {
+      "id": 14166,
+      "name": "Iridescent Starsong",
+      "page": "https://zzz.gachabase.net/w-engines/14166/iridescent-starsong/beta/3.5.3/21437789?lang=en",
+      "page_sha256": "26d824ce5349324e20ef78a6d1432fff8d8f655248f461ed82d8c68d682b45d5",
+      "image_sha256": "05bcc1f4e03d31f7a151d3fd3329ba0fa1c25e657b11f887fc08754285725d1f",
+      "imageSource": "https://cdn.gachabase.net/zzz/assets/c8c42e2569f2dd556d506ac050246955.png"
+    },
+    {
+      "id": 14167,
+      "name": "Lost Pearl of the Ocean’s Heart",
+      "page": "https://zzz.gachabase.net/w-engines/14167/lost-pearl-of-the-oceans-heart/beta/3.5.3/21437789?lang=en",
+      "page_sha256": "42df892ced4214a349863d2061d5ff2c7f3459ceaa5d20680a7acf5f18cfbb53",
+      "image_sha256": "57c1e3a44480e6146bb2a6efff801df112d7137ab785063bfc7244edba9e4fe8",
+      "imageSource": "https://cdn.gachabase.net/zzz/assets/32b91cb60b903ae23c60ef9d83f2d59b.png"
+    },
+    {
+      "id": 14169,
+      "name": "Hughie's signature W-Engine",
+      "page": "https://zzz.gachabase.net/w-engines/14169/14169/beta/3.5.3/21437789?lang=en",
+      "page_sha256": "d3ab98ef4a120c8366253d617fc4b7bbf058c2a6645aea8dd4fb15088017775a",
+      "image_sha256": "9780a10abf75e45625f24a79878f0063a45d24ffd843ff87985e2389dafcc943",
+      "imageSource": "https://cdn.gachabase.net/zzz/assets/02a7d5ac49d016c35d77451e6bacc101.png"
+    }
+  ],
+  "loggerArtifactSha256": "ca675e52d98c195279c7622b5f7ef0de2c0134e96a498a2457e88cd6e7993557",
+  "resultLayoutSource": "Supplied schema-5 per-hit-log.mjs and emitted attribution.mjs. 3.5.3 attribution effect fields are paired-code mappings, not yet measured against a new live hit capture.",
+  "settlement": "Own 3.5.3 EndBattleCsReq descriptor: fight_result field 12, result_score field 27. Four actual packets independently parsed and checked against app: 548, 8073, 18, 1.",
+  "notes": [
+    "No new standard agents or disc-set IDs were missing. Form-only IDs remain excluded.",
+    "14169 has artwork but no published proper name in this revision. Its descriptive Hughie signature label is retained.",
+    "Old provisional engine names are import-only aliases; picker IDs are unique.",
+    "All previously baked portrait PNGs remain byte-for-byte unchanged.",
+    "No change to overlay profiles, skills, counters, layout or defaults."
+  ]
+}

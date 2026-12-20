@@ -4,6 +4,16 @@ using LiveMeter;
 void Check(bool condition,string name){if(!condition)throw new Exception(name);}
 string empty="{\"format\":\"ZOD\",\"version\":1,\"characters\":[],\"discs\":[],\"wengines\":[]}";
 var clean=ZodImport.Convert(empty);Check(clean.Characters==0&&clean.AddedCharacters==0,"Empty live inventory adds no characters");
+foreach (var (name,id) in new (string,int)[] { ("PerfectAudience",13024), ("RequiemAraneae",14165),
+    ("Kafka Test W-Engine",14165), ("Kafka's signature W-Engine",14165),
+    ("IridescentStarsong",14166), ("Robin's Exclusive W-Engine",14166),
+    ("Lost Pearl of the Ocean's Heart",14167), ("Secilia's signature W-Engine",14167) })
+{
+    var export=JsonNode.Parse(empty);export["wengines"].AsArray().Add(new JsonObject { ["key"]=name });
+    var save=ZodImport.Fields(ZodImport.Convert(export.ToJsonString()).Save);
+    var weapon=ZodImport.Fields(ZodImport.Fields(save.Single(f=>f.Number==3).Data).Single().Data);
+    Check(weapon.Single(f=>f.Number==2).Value==(ulong)id,"New/legacy engine alias: "+name);
+}
 var cleanTop=ZodImport.Fields(clean.Save);var cleanAv=ZodImport.Fields(cleanTop.Single(f=>f.Number==2).Data);Check(cleanAv.Count==0,"No catalog or starter avatars leak into an empty export");
 string owned="""
 {"format":"ZOD","version":1,"characters":[

@@ -27,7 +27,7 @@ static class SettlementScore
     }
     public static long? Read(byte[] packet, string client = null)
     {
-        int wrapper = client switch { "CNBetaWin3.5.2" => 7, "CNBetaWin3.5.1" => 10, "CNBetaWin3.5.0" => 12, "CNBetaWin3.4.5" => 2, "CNBetaWin3.4.4" => 1, "CNBetaWin3.4.3" => 7, "CNBetaWin3.4.2" => 2, "CNBetaWin3.4.1" => 6, null or "" => 0, _ => -1 };
+        int wrapper = client switch { "CNBetaWin3.5.3" => 12, "CNBetaWin3.5.2" => 7, "CNBetaWin3.5.1" => 10, "CNBetaWin3.5.0" => 12, "CNBetaWin3.4.5" => 2, "CNBetaWin3.4.4" => 1, "CNBetaWin3.4.3" => 7, "CNBetaWin3.4.2" => 2, "CNBetaWin3.4.1" => 6, null or "" => 0, _ => -1 };
         if (wrapper < 0) return null;
         int i = 0;
         while (Next(packet, ref i, out var field, out var wire, out _, out var inner))

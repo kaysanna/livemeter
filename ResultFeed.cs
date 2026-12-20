@@ -11,7 +11,7 @@ sealed class ResultFeed
     Dictionary<string, int> columns;
     Dictionary<string, int> configColumns;
     readonly Dictionary<ulong, HashSet<int>> effects = new();
-    sealed record Layout(int Attacker, int Target, int Damage, int Crit, int Daze, int Buildup, string PropertyColumn, int Effect1, int Effect2, int Element, string AbilityColumn = "a8s10_hex");
+    sealed record Layout(int Attacker, int Target, int Damage, int Crit, int Daze, int Buildup, string PropertyColumn, int Effect1, int Effect2, int Element, string AbilityColumn = "a8s10_hex", int Effect3 = -1);
     static readonly Layout Version342 = new(0xc8, 0x60, 0x1f8, 0x11c, 0x1ac, 0x108, "a8s18_hex", 0x98, 0xa8, 0x1bc);
     static readonly Layout Version343 = new(0xa0, 0x58, 0x1c0, 0x1a0, 0x178, 0x120, "a8s20_hex", 0x48, 0xc8, 0xe4);
     // 3.4.4's emitted per-hit-log.mjs: damage_final is the applied double;
@@ -26,6 +26,11 @@ sealed class ResultFeed
     // 3.5.1 exact client/result formatter: applied double +0x180; ability slot 0,
     // property slot 1. Keep the pre-floor settlement track separate from live applied damage.
     static readonly Layout Version351 = new(0x88, 0x20, 0x180, 0x1b0, 0x1bc, 0x288, "a8s20_hex", 0x30, 0xd0, 0x1b8, "a8s10_hex");
+    // Supplied 3.5.2/3.5.3 schema-5 per-hit formatter: applied damage/daze/buildup.
+    // attribution.mjs has three effect identities for these clients. The 3.5.3
+    // identities are paired-code mappings, pending a new live-capture measurement.
+    static readonly Layout Version352 = new(0x48, 0x90, 0x288, 0x258, 0x2c4, 0x1ec, "a8s10_hex", 0x10, 0x38, 0x214, "a8s28_hex", 0xa0);
+    static readonly Layout Version353 = new(0x98, 0x38, 0x190, 0x148, 0xfc, 0x274, "a8s20_hex", 0x58, 0xc0, 0xf8, "a8s28_hex", 0x20);
     Layout layout;
     string client;
     public void Clear() { effects.Clear(); configColumns = null; columns = null; layout = null; client = null; }
@@ -79,7 +84,9 @@ sealed class ResultFeed
                     : tokens.Contains("client=CNBetaWin3.4.4") ? Version344
                     : tokens.Contains("client=CNBetaWin3.4.5") ? Version345
                     : tokens.Contains("client=CNBetaWin3.5.0") ? Version350
-                    : tokens.Contains("client=CNBetaWin3.5.1") ? Version351 : null;
+                    : tokens.Contains("client=CNBetaWin3.5.1") ? Version351
+                    : tokens.Contains("client=CNBetaWin3.5.2") ? Version352
+                    : tokens.Contains("client=CNBetaWin3.5.3") ? Version353 : null;
             }
             return null;
         }
@@ -99,7 +106,7 @@ sealed class ResultFeed
             byte[] result = Convert.FromHexString(Get("result_hex"));
             int required = new[] { layout.Attacker+8, layout.Target+8, layout.Damage+8,
                 layout.Crit+1, layout.Daze+4, layout.Buildup+4, layout.Effect1+8,
-                layout.Effect2+8, layout.Element+4 }.Max();
+                layout.Effect2+8, layout.Effect3+8, layout.Element+4 }.Max();
             if (result.Length < required) return null;
             double damage = BitConverter.ToDouble(result, layout.Damage);
             double daze = BitConverter.ToSingle(result, layout.Daze);
@@ -108,7 +115,7 @@ sealed class ResultFeed
             string Text(string key) => Encoding.Unicode.GetString(Convert.FromHexString(Get(key)));
             string property = Text(layout.PropertyColumn);
             var ids = new HashSet<int>();
-            foreach (int offset in new[] { layout.Effect1, layout.Effect2 })
+            foreach (int offset in new[] { layout.Effect1, layout.Effect2, layout.Effect3 }.Where(o => o >= 0))
                 if (effects.TryGetValue(BitConverter.ToUInt64(result, offset), out var found)) ids.UnionWith(found);
             int skill = ids.Count == 1 ? ids.Single() : OverlayCatalog.PropertyId(property, client);
             var tags = new List<string>();

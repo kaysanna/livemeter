@@ -24,6 +24,8 @@ static class ZodImport
         if(discs.GetArrayLength()>3000||engines.GetArrayLength()>2000)throw new InvalidDataException("This server supports at most 3,000 discs and 2,000 W-Engines. Export a smaller inventory.");
         using var catalog=JsonDocument.Parse(Resource("ctl.json"));var c=catalog.RootElement;
         var agents=Map(c.GetProperty("avatars"));var sets=Map(c.GetProperty("disks"));var weapons=Map(c.GetProperty("weapons"));
+        // Older exports can retain provisional names; keep them out of the visible picker.
+        if(c.TryGetProperty("weaponAliases",out var aliases))foreach(var alias in Map(aliases))weapons.TryAdd(alias.Key,alias.Value);
         var stats=c.GetProperty("stats").EnumerateArray().ToDictionary(x=>Str(x,"name"),x=>x.Clone());
         var chars=new Dictionary<int,JsonElement>();foreach(var ch in characters.EnumerateArray()){int id=Lookup(agents,Str(ch,"key"),"character");if(!chars.TryAdd(id,ch))throw new InvalidDataException("Duplicate character: "+Str(ch,"key"));if(Num(ch,"potential",0,6)>0)throw new InvalidDataException("This ZOD Potential field cannot be converted reliably. Export without Potential overrides.");}
         var engineBindings=new Dictionary<int,int>();var discBindings=new Dictionary<int,int[]>();var engineIds=new HashSet<string>();
