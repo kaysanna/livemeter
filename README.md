@@ -2,7 +2,7 @@ Download the release bro dont read this sonny
 
 # LiveMeter
 
-A live damage meter for the **Zenless Zone Zero CNBetaWin3.4.2, CNBetaWin3.4.3, CNBetaWin3.4.4, CNBetaWin3.4.5, CNBetaWin3.5.0 and CNBetaWin3.5.1** combat loggers, with support for existing 3.4.1 reports. Keep it open on a second monitor while you fight: it shows damage, DPS and buff uptime as the fight happens, and keeps a report for every battle you have finished.
+A live damage meter for the **Zenless Zone Zero CNBetaWin3.4.2, CNBetaWin3.4.3, CNBetaWin3.4.4, CNBetaWin3.4.5, CNBetaWin3.5.0, CNBetaWin3.5.1, CNBetaWin3.5.2 and CNBetaWin3.5.3** combat loggers, with support for existing 3.4.1 reports. Keep it open on a second monitor while you fight: it shows damage, DPS and buff uptime as the fight happens, and keeps a report for every battle you have finished.
 
 It is a Windows desktop app. It only **reads** the logger's `Combat Logs` folder and never writes to it.
 
@@ -16,12 +16,13 @@ LiveMeter 1.2.9 adds **Loadout**. Select the server folder and player UID, then 
 
 LiveMeter 1.2.8 shrinks the whole window to fit screens that are smaller than its 1440×980 layout at their Windows scaling (for example a 1080p laptop at 125%), so nothing runs off the screen. It fits again after moving to another monitor or changing the display.
 
-## 3.5.2 report scores
+## 3.5.2 and 3.5.3
 
-LiveMeter 1.2.7 reads the CNBetaWin3.5.2 settlement score in both Report and the battle list, using the version recorded by the logger. Earlier report layouts remain supported. This update covers settled scores; live result decoding remains gated to its supported client layouts.
-## Current 3.5.1 compatibility
+LiveMeter 1.2.10 reads the live hit feed and the settlement score of both CNBetaWin3.5.2 and CNBetaWin3.5.3, using the version recorded by the logger. Earlier layouts remain supported. The 3.5.3 agent, W-Engine and disc set lists and their sources are recorded in `tools/catalog-353-sources.json`.
 
-The 3.5.1 live decoder uses that client's applied damage, Daze and buildup fields;
+## Client compatibility
+
+Each client's live decoder uses that client's applied damage, Daze and buildup fields;
 settlement pre-HP-floor amounts remain a separate track. Damage/buff and V2
 input/effect overlays share this versioned feed. Unknown client layouts are rejected.
 The roster includes Hughie (client codename Hugie) and Secilia (also called Cecilia),
@@ -108,7 +109,7 @@ names. Unknown skill IDs are not assigned invented names.
 To **run** it:
 
 - Windows 10 or 11.
-- A matching CNBetaWin3.4.2, CNBetaWin3.4.3, CNBetaWin3.4.4, CNBetaWin3.4.5, CNBetaWin3.5.0 or CNBetaWin3.5.1 client, patch, server and logger that writes the live feed. Check each branch's documented client version before using it:
+- A matching CNBetaWin3.4.2, CNBetaWin3.4.3, CNBetaWin3.4.4, CNBetaWin3.4.5, CNBetaWin3.5.0, CNBetaWin3.5.1, CNBetaWin3.5.2 or CNBetaWin3.5.3 client, patch, server and logger that writes the live feed. Check each branch's documented client version before using it:
   - [kaysanrooms, branch `kaysanroomswithparse`](https://gitlab.com/na-group9403544/kaysanrooms/-/tree/kaysanroomswithparse): the server, the client patch and the logger together. This is the easy route: run `Build.cmd`, then `Play.cmd`.
   - The historical standalone logger branch `kaysanpatchlog` is deprecated and supports only 3.4.2. Use the server branch above for its documented matching logger and companion setup.
 - [Node.js](https://nodejs.org/) (LTS). The logger uses it to write each battle's `combat-log.json` once the server settles the battle. The live tabs and raw-capture reports work without it; full settled reports use that generated file.
@@ -152,7 +153,7 @@ misrepresented as ordinary Disorder. Vortex replaces its corresponding base proc
 
 ## How it works
 
-- **Live view:** LiveMeter follows `damage-live-*.tsv`, or the supplied 3.4.2/3.4.3/3.4.4/3.4.5/3.5.0 loggers' schema-5 `damage-result-*.tsv`, together with `state.tsv` for buff events. When both hit formats exist in one folder, it uses only the compact live feed. The result reader checks the client/schema before decoding; other versions need their own layout.
+- **Live view:** LiveMeter follows `damage-live-*.tsv`, or the supplied 3.4.2 to 3.5.3 loggers' schema-5 `damage-result-*.tsv`, together with `state.tsv` for buff events. When both hit formats exist in one folder, it uses only the compact live feed. The result reader checks the client/schema before decoding; other versions need their own layout.
 - **Settled battles:** each battle's folder holds `combat-log.json`, `endbattle_N.pb` (which carries the score) and `endbattle_N_loadout.json` (the team's equipment). Battles and Report are built from those.
 - **Unsettled battles:** raw hit captures can open a partial report without `combat-log.json`. Unrecorded loadout, score and settlement details stay unavailable. Sunbringer, CampusLead and Lindverne share one character identity in live statistics and reports.
 - **Fight time:** with recorded clock samples, live DPS counts game time from the first damaging hit, including gaps between attacks. Hits keep their original capture timestamps so delayed clock writes cannot permanently inflate DPS. Older captures without a clock retain the 5-second idle-gap fallback.
@@ -162,7 +163,7 @@ misrepresented as ordinary Disorder. Vortex replaces its corresponding base proc
 
 ## Notes
 
-- Report loading accepts the 3.5.0, 3.4.5, 3.4.4, 3.4.3 and 3.4.2 settlement layouts and the older 3.4.1 score wrapper. Unknown client versions are not decoded as a known score format.
+- Report loading accepts the settlement layouts of 3.4.2 to 3.5.3 and the older 3.4.1 score wrapper. Unknown client versions are not decoded as a known score format.
 - If a capture explicitly marks detailed buff effects as unavailable, its recorded buff lifetimes still appear with **Effect not recorded**. Missing effects are not treated as measured zeroes.
 - Older battles made before the live feed existed still open: their report only needs `combat-log.json`.
 - `codenames.json` maps the game's internal character names to display names. It is the same table the logger's summaries use.
