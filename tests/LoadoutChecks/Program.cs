@@ -5,6 +5,19 @@ using LiveMeter;
 static class Checks
 {
     const string Sample = """{"avatars":[{"avatar_id":1091,"weapon":{"id":14109,"level":60,"refine":5},"drive_discs":[{"slot":1,"id":31041,"level":15,"star":5,"properties":[{"key":11103,"add_value":1},{"key":20103,"add_value":3}]}]}]}""";
+    const string BattleInfo = """
+        {"seq":25,"avatar_id_source":"fight_result","gameVersion":"CNBetaWin3.5.3","dataRevision":"21468887",
+        """;
+    const string Snapshot = """
+        {"avatars":[{"avatar_id":1091,"weapon":{"id":14109,"level":60,"refine":5},
+        "drive_discs":[{"slot":1,"id":31041,"level":15,"star":5,"properties":[
+        {"key":11103,"base_value":550,"add_value":0},{"key":11103,"base_value":112,"add_value":2},
+        {"key":20103,"base_value":240,"add_value":0}]}]}]}
+        """;
+    static readonly string DaSample = BattleInfo + """
+        "encounter":{"mode":"da","phaseId":690551,"difficulty":"trial","bossSlot":3,"stageId":6900103,
+        "zoneId":6905511,"layerId":69055103,"bossNameKey":"OfficialName_Monster_NotoriousPompey","selectedBuffIds":[69015501]},
+        """ + Snapshot[1..];
     const string Preview = "Preview (no changes) for player 7\nAgent 1091\n  W-Engine 14109 L60 R5 inventory\n  Disc 1 (31041) created";
     static int count;
     static void Check(bool ok,string why)
@@ -36,8 +49,9 @@ static class Checks
         if (args.Length == 4 && args[0] == "loadout")
         {
             File.AppendAllText(Path.Combine(Path.GetDirectoryName(args[3])!, "calls.txt"), args[1]+"\n");
+            string expected = Path.GetFileName(args[3]) == "endbattle_25_loadout.json" ? DaSample : Sample;
             if (Environment.GetEnvironmentVariable("REMIELLE_GAMESV_ADDRESS") != "127.0.0.1:15810" ||
-                args[2] != "7" || File.ReadAllText(args[3]) != Sample) return 2;
+                args[2] != "7" || !File.ReadAllBytes(args[3]).SequenceEqual(Encoding.UTF8.GetBytes(expected))) return 2;
             if (Environment.GetEnvironmentVariable("SLOW_TEST_CHILD") == "1") Thread.Sleep(30000);
             string mode = Environment.GetEnvironmentVariable("LOADOUT_TEST_MODE");
             if (args[1] == "preview" && mode == "reject")
@@ -67,6 +81,27 @@ static class Checks
             Check(LoadoutCard.Describe(a.Team[0]).Mindscape == expected, "only valid file Mindscape");
         }
         Check(input.DiscCount == 1 && input.EngineCount == 1, "sample counts");
+        var snapshot = Parse(Snapshot).Team.Single();
+        var properties = snapshot.drive_discs.Single().properties;
+        Check(properties[0].key == properties[1].key && properties[1].base_value == 112 &&
+            properties[2].add_value == 0, "complete disc preserves both roles and zero rolls");
+        foreach (var json in new[] { BattleInfo + Snapshot[1..], DaSample })
+        {
+            var battle = Parse(json);
+            Check(battle.Team.Single().weapon == snapshot.weapon &&
+                battle.Team[0].drive_discs.Single().properties.SequenceEqual(properties),
+                "battle metadata leaves equipment unchanged");
+        }
+        Reject(() => Parse(Sample.Replace("\"add_value\":3", "\"add_value\":0")));
+        Reject(() => Parse(Snapshot.Replace("\"base_value\":240,", "")));
+        Reject(() => Parse(Snapshot.Replace("\"base_value\":112", "\"base_value\":550")));
+        Reject(() => Parse(Snapshot.Replace("20103,\"base_value\":240", "11103,\"base_value\":112")));
+        Reject(() => Parse(Snapshot.Replace("11103,\"base_value\":550", "12103,\"base_value\":79")));
+        Reject(() => Parse(DaSample.Insert(1, "\"unrecognized\":true,")));
+        Reject(() => Parse(DaSample.Insert(1, "\"dataRevision\":\"99999999\",")));
+        Reject(() => Parse(DaSample.Replace("\"21468887\"", "21468887")));
+        Reject(() => Parse(BattleInfo + "\"encounter\":true," + Sample[1..]));
+        Reject(() => Parse(DaSample.Replace("\"refine\":5", "\"refine\":0")));
         foreach (var invalid in new[] { "null", "{}", """{"avatars":[]}""", Sample.Replace("1091","0"),
             Sample.Replace("14109","99999"), Sample.Replace("\"level\":60","\"level\":61"),
             Sample.Replace("\"refine\":5","\"refine\":0"), Sample.Replace("31041","31042"),
@@ -143,6 +178,7 @@ static class Checks
         Check(LoadoutPanel.SingleJson(drop)==null,"wrong extension");
 
         var temp = Directory.CreateTempSubdirectory();
+        string battlePath = Path.Combine(temp.FullName,"endbattle_25_loadout.json");
         var settings = Path.Combine(AppContext.BaseDirectory,"livemeter-ctl.txt");
         if (File.Exists(settings)) throw new Exception("Use an isolated test output directory without settings.");
         try
@@ -156,7 +192,12 @@ static class Checks
             using var panel = new LoadoutPanel(ctl) { Size = new Size(1146,784) };
             string calls = Path.Combine(temp.FullName,"calls.txt");
             File.WriteAllText(calls,"");
-            string Calls() => string.Join(",",File.ReadAllLines(calls));
+            string Calls()
+            {
+                // The cancellation checks poll this file while the child appends its call.
+                using var reader = new StreamReader(File.Open(calls, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
+                return reader.ReadToEnd().TrimEnd('\n').Replace('\n', ',');
+            }
             void Clear(string mode = null)
             {
                 File.WriteAllText(calls,"");
@@ -194,6 +235,15 @@ static class Checks
             await Idle();
             Check(apply.Enabled && Calls()=="preview" && details.AccessibleDescription.Contains("Inventory") &&
                 details.AccessibleDescription.Contains("New"), "drop checks inventory only and populates actions");
+            Clear();
+            File.WriteAllText(battlePath, DaSample);
+            await panel.LoadFileAsync(battlePath);
+            Check(apply.Enabled && Calls()=="preview", "preview accepts the original DA loadout bytes");
+            Clear();
+            apply.InvokeClick(); await Idle();
+            Check(Calls()=="preview,apply" && panel.AccessibleDescription.StartsWith("Applied for UID 7"),
+                "apply passes the original DA loadout bytes to rmctl");
+            await panel.LoadFileAsync(path);
             Clear("repeat");
             ctl.PlayerUid = "invalid";
             Check(!apply.Enabled && !details.AccessibleDescription.Contains("Inventory") && Calls()=="", "invalid target clears actions");
@@ -302,6 +352,7 @@ static class Checks
         finally
         {
             File.Delete(settings);
+            File.Delete(battlePath);
             File.Delete(Path.Combine(temp.FullName,"file with spaces.json"));
             File.Delete(Path.Combine(temp.FullName,"calls.txt"));
             temp.Delete();

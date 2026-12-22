@@ -12,6 +12,10 @@ LiveMeter 1.2.9 adds **Loadout**. Select the server folder and player UID, then 
 
 **Apply loadout** checks the file and target again before equipping the listed W-Engines and drive discs together. Unlisted slots, Mindscape and Potential stay as they are. Use a matching kaysanrooms server and `rmctl.exe` with loadout support. If the app reports that equipment was applied but the client needs to reconnect, reconnect to refresh it.
 
+LiveMeter 1.2.12 accepts both older loadouts and `endbattle_N_loadout.json` files containing `gameVersion`, `dataRevision` and optional `encounter` details. These fields leave equipment unchanged. For the newer files, use the updated kaysanrooms server and `rmctl.exe` together.
+
+If a saved disc includes every stat's correct base value, LiveMeter preserves zero rolls and allows the main stat to appear once as a substat. Duplicate substats are still rejected.
+
 ## Small screens
 
 LiveMeter 1.2.8 shrinks the whole window to fit screens that are smaller than its 1440×980 layout at their Windows scaling (for example a 1080p laptop at 125%), so nothing runs off the screen. It fits again after moving to another monitor or changing the display.

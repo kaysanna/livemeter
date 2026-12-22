@@ -13,8 +13,10 @@ sealed class LoadoutFile
     public sealed record Engine(int id, int level, int refine, int? star = null, uint? uid = null);
     public sealed record Agent(int avatar_id, Engine weapon = null, Disc[] drive_discs = null,
         JsonElement? mindscape = null, JsonElement? potential = null);
+    // Battle metadata travels with the reviewed file. Only avatars supply equipment.
     sealed record Document(Agent[] avatars, string source = null, ulong? seq = null,
-        string avatar_id_source = null, string client_version = null);
+        string avatar_id_source = null, string client_version = null,
+        string gameVersion = null, string dataRevision = null, Dictionary<string, JsonElement> encounter = null);
 
     public const int MaxBytes = 256 * 1024;
     public readonly string Path;
@@ -65,13 +67,23 @@ sealed class LoadoutFile
                     d.id % 10 != d.slot || d.level is < 0 or > 15 || d.star is < 0 or > 5 ||
                     d.properties is not { Length: >= 1 and <= 5 })
                     throw new InvalidDataException($"Check disc IDs, levels, slots and properties for agent {a.avatar_id}.");
-                var keys = new HashSet<int>();
+                // rmctl permits a zero roll or a main stat repeated as a substat
+                // only when every base is present and matches its role.
+                bool completeBases = d.properties.All(p => p?.base_value != null);
+                var substats = new HashSet<int>();
                 for (int j = 0; j < d.properties.Length; j++)
                 {
                     var p = d.properties[j];
-                    if (p == null || !keys.Add(p.key) || p.key is < 1 or > 65535 || p.base_value is < 0 or > 65535 ||
-                        (j == 0 ? p.add_value is < 0 or > 1 : p.add_value is < 1 or > 15))
+                    if (p == null || p.key is < 1 or > 65535 || p.add_value is < 0 or > 15 ||
+                        (j == 0 ? p.add_value > 1 : !substats.Add(p.key) ||
+                            (!completeBases && (p.add_value == 0 || p.key == d.properties[0].key))))
                         throw new InvalidDataException($"Check agent {a.avatar_id}, disc {d.slot}, property {j + 1}.");
+                    if (p.base_value is int value)
+                    {
+                        var stat = CtlData.Stats.FirstOrDefault(s => s.Id == p.key);
+                        if (stat == null || (j == 0 ? !stat.Slots.Contains(d.slot) || stat.Main != value : stat.Sub != value))
+                            throw new InvalidDataException($"Check agent {a.avatar_id}, disc {d.slot}, property {j + 1} base value.");
+                    }
                 }
             }
             team[i] = a with { drive_discs = discs.OrderBy(d => d.slot).ToArray() };
