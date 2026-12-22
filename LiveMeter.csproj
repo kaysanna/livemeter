@@ -6,7 +6,7 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>LiveMeter</AssemblyName>
-    <Version>1.2.10</Version>
+    <Version>1.2.11</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <RootNamespace>LiveMeter</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>

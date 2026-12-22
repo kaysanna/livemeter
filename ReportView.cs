@@ -248,7 +248,7 @@ sealed class ReportView : ReportCardSurface
         var items = new List<(string label, string value, string[] what)>
         {
             ("DPS over the fight", Fmt.Full(data.Dps), new[] { "Total damage divided by the fight length", $"{Fmt.Full(data.TotalDamage)} / {data.Duration:0.0} s" }),
-            ("Total damage", Fmt.Full(data.TotalDamage), new[] { "Everything the team dealt to the enemy,", "including counter and execute hits" }),
+            ("Total damage", Fmt.Full(data.TotalDamage), new[] { "Includes counters and executes.", "Excludes overkill when target HP is recorded." }),
             ("Score", data.Score is long sc ? Fmt.Full(sc) : "-", new[] { "The Deadly Assault score in the battle result" }),
             ("Fight length", Fmt.Clock(data.Duration), new[] { "The logger's countdown clock, with time-slow", "counted at real speed" }),
         };

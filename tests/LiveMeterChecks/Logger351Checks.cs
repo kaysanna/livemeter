@@ -129,9 +129,9 @@ static class Logger351Checks
             if(row.kind==4){var hud=engine.Hud();maxActions=Math.Max(maxActions,hud.actions.Count);maxEffects=Math.Max(maxEffects,hud.effects.Count);}
         }
         if(engine.Team.Damage<=0||!engine.Agents.ContainsKey("Hughie")||maxActions==0||maxEffects==0||engine.Damage(true).rows.Count<3)throw new Exception("3.5.1 replay lost damage or overlay data");
-        Equal(engine.Team.Damage,expectedApplied,"Replay versus independently read applied native amounts");
+        Equal(engine.Team.Recent.Sum(hit => hit.Recorded),expectedApplied,"Replay versus independently read applied native amounts");
         var report=ReportData.Load(folder,"3.5.1 recorded capture")??throw new Exception("3.5.1 report missing");
         if(report.Score==null||!report.Members.Any(m=>m.Name=="Hughie")||report.TotalDamage<=0)throw new Exception("3.5.1 settled report identity/score");
-        Console.WriteLine($"PASS 3.5.1 replay: raw applied damage {engine.Team.Damage:R}; Hughie {engine.Agents["Hughie"].Damage:R}; action rows {maxActions}; effect rows {maxEffects}; score {report.Score}; buffs {engine.SetUptimes().Count}");
+        Console.WriteLine($"PASS 3.5.1 replay: native damage {expectedApplied:R}, credited {engine.Team.Damage:R}; Hughie {engine.Agents["Hughie"].Damage:R}; action rows {maxActions}; effect rows {maxEffects}; score {report.Score}; buffs {engine.SetUptimes().Count}");
     }
 }

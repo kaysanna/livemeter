@@ -67,8 +67,10 @@ static class Logger350Checks
         var report = ReportData.Load(folder, "3.5.0 captured battle") ?? throw new Exception("3.5.0 report missing");
         // 2026-11-29 Battle 5: 170 s, 811 result rows; server settlement team total 272,213,252.
         if (report.Score != 65000) throw new Exception("3.5.0 actual score");
-        Equal(report.TotalDamage, 264578491, "3.5.0 settled report damage");
-        Equal(engine.Team.Damage, report.TotalDamage, "3.5.0 live/reported damage");
+        Equal(engine.Team.Damage, 264578491, "3.5.0 native result damage before HP reconciliation");
+        engine.LoadHealth(folder);
+        Equal(report.TotalDamage, 264578491 - (14060 - 1), "3.5.0 last hit consumed one HP");
+        Equal(engine.Damage().rows.Single(r => r.Name == "Team").Damage, report.TotalDamage, "3.5.0 live/reported damage");
         Console.WriteLine($"PASS actual 3.5.0 battle: live/report damage {engine.Team.Damage:R}, applied daze {engine.Team.Daze:R}, score {report.Score}");
     }
 }

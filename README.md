@@ -2,7 +2,7 @@ Download the release bro dont read this sonny
 
 # LiveMeter
 
-A live damage meter for the **Zenless Zone Zero CNBetaWin3.4.2, CNBetaWin3.4.3, CNBetaWin3.4.4, CNBetaWin3.4.5, CNBetaWin3.5.0 and CNBetaWin3.5.1** combat loggers, with support for existing 3.4.1 reports. Keep it open on a second monitor while you fight: it shows damage, DPS and buff uptime as the fight happens, and keeps a report for every battle you have finished.
+A live damage meter for the **Zenless Zone Zero CNBetaWin3.4.2 through CNBetaWin3.4.5 and CNBetaWin3.5.0 through CNBetaWin3.5.3** combat loggers, with support for existing 3.4.1 reports. Keep it open on a second monitor to see damage, DPS and buff uptime as you fight. LiveMeter also keeps a report for every battle you finish.
 
 It is a Windows desktop app. It only **reads** the logger's `Combat Logs` folder and never writes to it.
 
@@ -46,6 +46,12 @@ reads the logger's event/config streams; updating LiveMeter alone does not insta
 the native hook.
 
 ## What it shows
+
+**Damage and DPS exclude overkill** when the capture records the target's HP loss.
+For example, a 9M hit against an enemy with 3M HP left adds 3M to the team,
+agent and skill totals. LiveMeter reads the original logs without changing them
+or the battle score. Keep the matching state and damage files beside the report.
+If the records cannot establish how much HP was left, the original hit is shown.
 
 | Tab | What is in it |
 |---|---|

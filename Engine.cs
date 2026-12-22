@@ -43,12 +43,20 @@ static class Names
         table.TryGetValue(code, out var n) ? n : code.StartsWith("Bangboo_") ? code[8..] + " (Bangboo)" : code.EndsWith("Origin") && code.Length > 6 ? Display(code[..^6]) : code);
 }
 
+// Keep one hit shared by the team and the agent so a late HP write also
+// updates rolling DPS and the chart without moving the hit in time.
+sealed record MeterHit(double Recorded, bool Crit, double Daze, double Buildup, string Skill, double Capture, string Target, long Order)
+{
+    public double Dmg = Recorded;
+    public Agent Owner;
+}
+
 sealed class Agent
 {
     public string Name;
     public double Damage, Daze, Buildup;
     public int Hits, Crits;
-    public readonly List<(double t, double d)> Recent = new();
+    public readonly List<MeterHit> Recent = new();
     public readonly Dictionary<string, (double dmg, int hits)> Skills = new();
     public Agent(string name) { Name = name; }
 }
@@ -86,17 +94,29 @@ sealed class Engine
     public const double IdleGap = 5;
     double firstDamageCapture = -1, lastDamageCapture = -1, lastObservedCapture;
     const string Generic = "Anomalies and effects";
-    sealed record Raw(double T, double Dmg, bool Crit, double Daze, double Buildup, string Skill, double Capture);
-    readonly Dictionary<string, List<Raw>> pending = new();
+    readonly DamageCredit credit = new();
+    readonly Dictionary<string, List<MeterHit>> pending = new();
 
-    static void Credit(Agent a, Raw r, int sign, bool skills)
+    static void Credit(Agent a, MeterHit r, int sign, bool skills)
     {
         a.Damage += sign * r.Dmg; a.Hits += sign; if (r.Crit) a.Crits += sign; a.Daze += sign * r.Daze; a.Buildup += sign * r.Buildup;
-        if (r.Dmg > 0) { if (sign > 0) a.Recent.Add((r.Capture, r.Dmg)); else a.Recent.Remove((r.Capture, r.Dmg)); }
+        if (r.Recorded > 0) { if (sign > 0) a.Recent.Add(r); else a.Recent.Remove(r); }
         if (!skills) return;
+        if (sign > 0) r.Owner = a;
         var s = a.Skills.GetValueOrDefault(r.Skill);
         var next = (s.dmg + sign * r.Dmg, s.hits + sign);
         if (next.Item2 <= 0) a.Skills.Remove(r.Skill); else a.Skills[r.Skill] = next;
+    }
+    void AdjustDamage(MeterHit hit, double amount)
+    {
+        double delta = amount - hit.Dmg;
+        hit.Dmg = amount;
+        Team.Damage += delta;
+        hit.Owner.Damage += delta;
+        var skill = hit.Owner.Skills[hit.Skill];
+        hit.Owner.Skills[hit.Skill] = (skill.dmg + delta, skill.hits);
+        timelineRows = -1;
+        timelineAt = -1000;
     }
     public double FightTime(double now) => clock.Available && firstDamageCapture >= 0
         ? Math.Max(0, now - clock.Map(firstDamageCapture))
@@ -124,7 +144,7 @@ sealed class Engine
             Agents.Clear(); Team.Damage = Team.Daze = Team.Buildup = 0; Team.Hits = Team.Crits = 0;
             Team.Recent.Clear(); Team.Skills.Clear();timelineRows=-1;timelineClock=-1;timelineAt=-1000;timelineCache=Array.Empty<(double,double)>();
             EntityName.Clear(); pending.Clear(); Taken.Clear(); Enemies.Clear(); buffs.Clear(); open.Clear(); buffTimers.Clear(); abilityOf.Clear();
-            stunEvents.Clear();
+            stunEvents.Clear(); credit.Clear();
             firstDamageCapture = lastDamageCapture = -1;
             lastObservedCapture = 0;
             clock.Clear();
@@ -192,11 +212,13 @@ sealed class Engine
                 if (t > LastDmgT) LastDmgT = t;
             }
             var skill = ability.Length > 0 ? ability : Regex.Replace(prop[(code.Length + 1 <= prop.Length ? code.Length + 1 : 0)..], @"_?AttackProperty.*$", "", RegexOptions.IgnoreCase);
-            var raw = new Raw(t, dmg, f[5] != "0", D(f[6]), D(f[7]), skill, capture);
+            long order = f.Length > 14 && long.TryParse(f[14], out var stamp) ? stamp : 0;
+            var raw = new MeterHit(dmg, f[5] != "0", D(f[6]), D(f[7]), skill, capture, target, order);
             Credit(a, raw, 1, true); Credit(Team, raw, 1, false);
+            if (dmg > 0) credit.HitAdded();
             if (shared && name == Generic)
             {
-                if (!pending.TryGetValue(attacker, out var waiting)) pending[attacker] = waiting = new List<Raw>();
+                if (!pending.TryGetValue(attacker, out var waiting)) pending[attacker] = waiting = new List<MeterHit>();
                 waiting.Add(raw);
             }
             if (learning && pending.Remove(attacker, out var moved) && Agents.TryGetValue(Generic, out var generic))
@@ -204,7 +226,14 @@ sealed class Engine
         }
     }
 
-    /// <summary>One state.tsv row; only the modifier attach/detach rows matter here.</summary>
+    // History summaries need only the HP rows, without replaying all HUD events and buffs.
+    public void LoadHealth(string folder)
+    {
+        try { lock (Gate) credit.ReadState(Path.Combine(folder, "state.tsv")); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { credit.Clear(); }
+    }
+
+    /// <summary>One state.tsv row, including the HP writes used for killing blows.</summary>
     public void State(string line)
     {
         if (line.Length < 8) return;
@@ -213,6 +242,11 @@ sealed class Engine
         if (double.TryParse(line.AsSpan(0, i1), NumberStyles.Float, CultureInfo.InvariantCulture, out var eventMs) && double.IsFinite(eventMs))
             lock (Gate) lastObservedCapture = Math.Max(lastObservedCapture, eventMs / 1000);
         var kind = line.AsSpan(i1 + 1, i2 - i1 - 1);
+        if (kind.SequenceEqual("prop") || kind.SequenceEqual("ptab"))
+        {
+            lock (Gate) credit.State(line);
+            return;
+        }
         if (kind.SequenceEqual("modA") || kind.SequenceEqual("modD") || kind.SequenceEqual("modN") || kind.SequenceEqual("modT") || kind.SequenceEqual("swin") || kind.SequenceEqual("swin_live") || kind.SequenceEqual("parry_live") || kind.SequenceEqual("identity_live") || kind.SequenceEqual("config_live") || kind.SequenceEqual("ultimate_live") || kind.SequenceEqual("action_live") || kind.SequenceEqual("ztag"))
             lock (Gate) hud.State(line.Split('\t'));
         bool attach = kind.SequenceEqual("modA"), detach = kind.SequenceEqual("modD");
@@ -313,12 +347,13 @@ sealed class Engine
     {
         lock(Gate)
         {
+            credit.Reconcile(Team.Recent, AdjustDamage);
             if(Team.Recent.Count==0)return Array.Empty<(double,double)>();
             if(timelineRows==FeedRows&&timelineClock==clockRevision || Environment.TickCount64-timelineAt<1000)return timelineCache;
-            double origin=Team.Recent.Min(p=>clock.Map(p.t));
-            double span=Team.Recent.Max(p=>clock.Map(p.t))-origin;
+            double origin=Team.Recent.Min(p=>clock.Map(p.Capture));
+            double span=Team.Recent.Max(p=>clock.Map(p.Capture))-origin;
             timelineRows=FeedRows;timelineClock=clockRevision;timelineAt=Environment.TickCount64;
-            var result=BinDamage(Team.Recent.Select(h=>(clock.Map(h.t)-origin,h.d)),span);
+            var result=BinDamage(Team.Recent.Select(h=>(clock.Map(h.Capture)-origin,h.Dmg)),span);
             timelineRows=FeedRows;timelineAt=Environment.TickCount64;timelineCache=result;return result;
         }
     }
@@ -339,6 +374,7 @@ sealed class Engine
     {
         lock (Gate)
         {
+            credit.Reconcile(Team.Recent, AdjustDamage);
             // Post-battle animation/state callbacks can continue after simulation updates stop.
             // DPS uses recorded world time, never extrapolates those callbacks into extra fight time.
             double now = recordedClockOnly && clock.Available && !Frozen ? Math.Max(clock.Latest, lastDamageCapture >= 0 ? clock.Map(lastDamageCapture) : clock.Latest) : Now();
@@ -348,9 +384,9 @@ sealed class Engine
             {
                 double roll = 0;
                 for (int i = a.Recent.Count - 1; i >= 0; i--) {
-                    double hitTime = clock.Map(a.Recent[i].t);
+                    double hitTime = clock.Map(a.Recent[i].Capture);
                     if (hitTime <= now - Window) break;
-                    roll += a.Recent[i].d;
+                    roll += a.Recent[i].Dmg;
                 }
                 double span = Math.Min(Window, fight == 0 ? Window : fight);
                 list.Add(new DamageRow(a.Name, a.Damage, Team.Damage > 0 ? a.Damage / Team.Damage * 100 : 0,
@@ -578,6 +614,7 @@ sealed class Engine
     {
         lock (Gate)
         {
+            credit.Reconcile(Team.Recent, AdjustDamage);
             var rows = new List<SkillRow>();
             foreach (var a in Agents.Values)
                 foreach (var (skill, v) in a.Skills)

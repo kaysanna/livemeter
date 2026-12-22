@@ -130,7 +130,8 @@ sealed class ResultFeed
                 "0x" + BitConverter.ToUInt64(result, layout.Target).ToString("x"),
                 damage.ToString("R", CultureInfo.InvariantCulture), result[layout.Crit] == 0 ? "0" : "1",
                 daze.ToString("R", CultureInfo.InvariantCulture), buildup.ToString("R", CultureInfo.InvariantCulture),
-                Text(layout.AbilityColumn), property, skill.ToString(CultureInfo.InvariantCulture), string.Join('|', tags), ElementName(BitConverter.ToInt32(result, layout.Element)), (tags.Contains("Disorder") ? ForcedDisorder(Get("keys60"), Get("entries60_hex")) : 0).ToString("R", CultureInfo.InvariantCulture));
+                Text(layout.AbilityColumn), property, skill.ToString(CultureInfo.InvariantCulture), string.Join('|', tags), ElementName(BitConverter.ToInt32(result, layout.Element)), (tags.Contains("Disorder") ? ForcedDisorder(Get("keys60"), Get("entries60_hex")) : 0).ToString("R", CultureInfo.InvariantCulture),
+                Get("order")); // Shared with state.tsv, unlike the result file's own sequence.
         }
         catch (FormatException) { return null; }
     }

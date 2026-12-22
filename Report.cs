@@ -15,6 +15,8 @@ static class Fmt
 sealed class RHit
 {
     public double T, Dmg, Daze, Buildup;
+    public double? HpAfter;
+    public bool DamagingHit;
     public string Agent = "", Target = "", SkillId = "", Skill = "", Tags = "", Category = "";
     public bool Stun, Crit, Anomaly;
     public double ApMult, Mv;     // Mv: the hit's damage ratio in percent (the logger's damage_mv_pct), e.g. an anomaly's 1063.64%
@@ -52,7 +54,7 @@ sealed class ReportData
     public long? Score;
     public bool BuffEffectsUnavailable;
     public bool Unsettled;
-    public double CritPct => Hits.Count(h => h.Dmg > 0) is var n && n > 0 ? Hits.Count(h => h.Dmg > 0 && h.Crit) * 100.0 / n : 0;
+    public double CritPct => Hits.Count(h => h.DamagingHit) is var n && n > 0 ? Hits.Count(h => h.DamagingHit && h.Crit) * 100.0 / n : 0;
     public List<RMember> Members = new();
     public List<RHit> Hits = new();
     public List<RBuff> Buffs = new();
@@ -153,7 +155,7 @@ sealed class ReportData
         var h = Read(root.GetProperty("hits"));
         int iT = h.Ix("time_s"), iA = h.Ix("attacker"), iTg = h.Ix("target"), iSid = h.Ix("skill_id"), iAb = h.Ix("ability"), iTags = h.Ix("attack_tags"), iDm = h.Ix("damage"),
             iDz = h.Ix("daze"), iBu = h.Ix("anomaly_buildup"), iSt = h.Ix("during_stun"), iCr = h.Ix("crit"), iAp = h.Ix("anomaly_proficiency_multiplier"), iMv = h.Ix("damage_mv_pct"),
-            iAs = h.Ix("attacker_stat_sources"), iTs = h.Ix("target_stat_sources");
+            iAs = h.Ix("attacker_stat_sources"), iTs = h.Ix("target_stat_sources"), iHp = h.Ix("enemy_hp_after");
         var targets = new Dictionary<string, int>();
         var effects = new Dictionary<string, List<(string stat, double val)>>();
         foreach (var row in h.Rows)
@@ -164,6 +166,9 @@ sealed class ReportData
                 Tags = S(h.Cell(row, iTags)), Dmg = D(h.Cell(row, iDm)), Daze = D(h.Cell(row, iDz)), Buildup = D(h.Cell(row, iBu)),
                 Stun = S(h.Cell(row, iSt)) == "Yes", Crit = S(h.Cell(row, iCr)) is "Yes" or "Crit", ApMult = iAp >= 0 ? D(h.Cell(row, iAp)) : 0, Mv = iMv >= 0 ? D(h.Cell(row, iMv)) : 0,
             };
+            if (double.TryParse(S(h.Cell(row, iHp)), NumberStyles.Float, CultureInfo.InvariantCulture, out var hp)
+                && double.IsFinite(hp) && hp >= 0) hit.HpAfter = hp;
+            hit.DamagingHit = hit.Dmg > 0;
             hit.Anomaly = hit.SkillId == "anomaly";
             hit.Category = Categorize(hit);
             r.Hits.Add(hit);
@@ -172,6 +177,7 @@ sealed class ReportData
             if (iTs >= 0) CollectEffects(S(h.Cell(row, iTs)), effects);
         }
         r.Enemy = targets.OrderByDescending(k => k.Value).Select(k => k.Key).FirstOrDefault() ?? "";
+        DamageCredit.ApplyReport(r.Hits, folder);
         // what the enemy dealt to the team is not part of the team's damage; the enemy hitting itself (a counter or execute) is
         r.Hits = r.Hits.Where(x => !(x.Agent == r.Enemy && x.Target != r.Enemy)).ToList();
         r.TotalDamage = r.Hits.Sum(x => x.Dmg); r.TotalDaze = r.Hits.Sum(x => x.Daze);
@@ -231,6 +237,7 @@ sealed class ReportData
         });
         if (engine.FeedRows == 0) return null;
         var r = new ReportData { Name=name, Unsettled=true, BuffEffectsUnavailable=true, Duration=engine.Damage().fight };
+        var adjusted = engine.Team.Recent.Where(hit => hit.Dmg != hit.Recorded).ToDictionary(hit => hit.Order, hit => hit.Dmg);
         double origin=Math.Max(0,engine.FirstHit);
         foreach(var f in raw) {
             var code=Names.Codename((f[9].Length>0?f[9]:f[8]).TrimStart('#'));
@@ -241,6 +248,9 @@ sealed class ReportData
             string agent=self?"Counter or execute (enemy self-hit)":code=="Player"?engine.EntityName.GetValueOrDefault(attacker,"Anomalies and effects"):Names.Display(code);
             var hit=new RHit { T=Math.Max(0,engine.CombatTime(Number(1)/1000)-origin), Agent=agent, Target=target,
                 Dmg=Number(4), Crit=f[5]!="0", Daze=Number(6), Buildup=Number(7), Skill=f[8], SkillId=f.Length>10?f[10]:"", Tags=f[9] };
+            hit.DamagingHit = hit.Dmg > 0;
+            if (f.Length > 14 && long.TryParse(f[14], out var stamp) && adjusted.TryGetValue(stamp, out var applied))
+                hit.Dmg = applied;
             hit.Category=Categorize(hit); r.Hits.Add(hit);
         }
         r.TotalDamage=r.Hits.Sum(h=>h.Dmg); r.TotalDaze=r.Hits.Sum(h=>h.Daze);

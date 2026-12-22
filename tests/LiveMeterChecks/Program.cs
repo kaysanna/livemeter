@@ -1,5 +1,7 @@
 using LiveMeter;
 
+if (args.Length == 2 && args[0] == "--credit-replay") { OverkillChecks.Replay(args[1]); return; }
+OverkillChecks.Run();
 Logger344Checks.Run();
 Logger345Checks.Run();
 Logger350Checks.Run();

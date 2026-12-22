@@ -66,13 +66,16 @@ static class Logger345Checks
             foreach (var line in File.ReadLines(file)) engine.Feed(line);
         var report = ReportData.Load(folder, "3.4.5 captured battle") ?? throw new Exception("3.4.5 report missing");
         if (report.Score != 60000) throw new Exception("3.4.5 actual score");
-        Equal(report.TotalDamage, 264582869, "3.4.5 settled report damage");
-        Equal(engine.Team.Damage, report.TotalDamage, "3.4.5 live/reported damage");
+        Equal(engine.Team.Damage, 264582869, "3.4.5 native result damage before HP reconciliation");
         // Native floats before the formatter's per-hit two-decimal rounding.
         Equal(engine.Team.Daze, 23077.547119140625, "3.4.5 live applied daze");
         Equal(report.TotalDaze, 23077.58, "3.4.5 per-hit rounded report daze");
         foreach (var (name, damage) in new[] { ("Remielle", 143230540d), ("Pheony", 22286405d), ("Velina", 89806169d), ("Counter or execute (enemy self-hit)", 9259755d) })
             Equal(engine.Agents[name].Damage, damage, "3.4.5 live member " + name);
+        engine.LoadHealth(folder);
+        Equal(report.TotalDamage, 264582869 - (18438 - 1), "3.4.5 last hit consumed one HP");
+        Equal(engine.Damage().rows.Single(r => r.Name == "Team").Damage, report.TotalDamage, "3.4.5 live/reported damage");
+        Equal(engine.Agents["Pheony"].Damage, 22286405 - (18438 - 1), "3.4.5 overkill assigned to finishing agent");
         Console.WriteLine($"PASS actual 3.4.5 battle: live/report damage {engine.Team.Damage:R}, applied daze {engine.Team.Daze:R}, score {report.Score}");
     }
 }

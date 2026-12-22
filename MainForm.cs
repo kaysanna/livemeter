@@ -521,6 +521,7 @@ sealed partial class MainForm : Form, IBackdrop
             if (feedFile == null) return null;
             var e = new Engine { Frozen = true };
             e.LoadClock(folder);
+            e.LoadHealth(folder);
             var t = new Tail(feedFile);
             for (List<string> g; (g = t.Read()).Count > 0;) foreach (var l in g) e.Feed(l);
             if (e.FeedRows == 0) return null;

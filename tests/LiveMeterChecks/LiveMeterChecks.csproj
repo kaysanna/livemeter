@@ -8,6 +8,7 @@
     <Compile Include="../../CombatHud.cs" Link="CombatHud.cs" />
     <EmbeddedResource Include="../../overlay-catalog.json" LogicalName="overlay-catalog.json" />
     <Compile Include="../../ResultFeed.cs" Link="ResultFeed.cs" />
+    <Compile Include="../../DamageCredit.cs" Link="DamageCredit.cs" />
     <Compile Include="../../BattleClock.cs" Link="BattleClock.cs" />
     <Compile Include="../../BattleFiles.cs" Link="BattleFiles.cs" />
     <Compile Include="../../PotentialLoadout.cs" Link="PotentialLoadout.cs" />
